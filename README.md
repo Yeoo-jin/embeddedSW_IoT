@@ -8,7 +8,7 @@
 
 ## 📌폴더 구조
 
-- `docs/`: 일정표.pdf, PPT, 실험기록, API명세
+- `docs/`: 일정표.pdf, PPT, 실험기록, API명세, git 사용법
 - `server/`: 서버 및 로직 개발
 - `README.md` : 프로젝트 설명 문서
 - `requirements.txt` : 프로젝트 실행에 필요한 패키지 목록
