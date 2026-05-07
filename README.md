@@ -19,20 +19,30 @@
 - 반드시 개인 브랜치에서 작업 후 Pull Request를 생성합니다.
 
 ## 📌Git 사용 규칙
-1. 작업은 개인 브랜치에서 진행합니다.
+1. 코드를 수정하거나 push하기 전에는 항상 main 브랜치로 이동 후 최신 main 내용을 먼저 받아옵니다.
+```bash
+git checkout main
+git pull origin main
+```
+2. 작업은 개인 브랜치에서 진행합니다.
 ```bash
 git checkout 개인 브랜치 이름(server-dev/band-dev/sensor-dev)
 ```
-2. 코드를 수정하거나 push하기 전에는 항상 최신 main 내용을 먼저 받아옵니다.
-```bash
-git pull origin main
-```
-3. 작업 완료 후 개인 브랜치에 push 하고 Pull Request를 생성합니다.
+3. 내 작업 내용 저장
 ```bash  
 git add .
 git commit -m "작업 내용 요약"
+```
+4. 내 브랜치에 main의 최신 내용 합치기(충돌 해결 위함)
+```bash
+git pull origin main
+```
+5. 충돌 발생 시 수정 후 다시 add/commit
+6. 내 브랜치를 서버에 올리기
+```bash
 git push origin 개인 브랜치 이름
 ```
+7. GitHub 레포지토러 페이지에서 'Compare & pull request' 버튼 클릭
 
 ## 📌최초 1회 세팅
 1. 레포지토리 clone 후 프로젝트 폴더 열기
