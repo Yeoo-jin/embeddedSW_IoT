@@ -19,19 +19,19 @@
 - 반드시 개인 브랜치에서 작업 후 Pull Request를 생성합니다.
 
 ## 📌Git 사용 규칙
-1. 코드를 수정하거나 push하기 전에는 항상 최신 main 내용을 먼저 받아옵니다.
-```bash
-git pull origin main
-```
-2. 작업은 개인 브랜치에서 진행합니다.
+1. 작업은 개인 브랜치에서 진행합니다.
 ```bash
 git checkout 개인 브랜치 이름(server-dev/band-dev/sensor-dev)
 ```
-3. 작업 완료 후 개인 브랜치에 push 하고 Pull Request를 생성합니다.
+2. 코드를 수정하거나 push하기 전에는 항상 최신 main 내용을 먼저 받아옵니다.
 ```bash
+git pull origin main
+```
+3. 작업 완료 후 개인 브랜치에 push 하고 Pull Request를 생성합니다.
+```bash  
 git add .
 git commit -m "작업 내용 요약"
-git push origni 개인 브랜치 이름
+git push origin 개인 브랜치 이름
 ```
 
 ## 📌최초 1회 세팅
