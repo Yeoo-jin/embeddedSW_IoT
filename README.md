@@ -8,7 +8,4 @@
 
 ## 폴더 구조
 
-- `sensor/`: ReSpeaker Lite 소리 감지 코드
-- `band/`: M5StickC Plus 진동 및 화면 출력 코드
-- `server/`: FastAPI 서버 코드
-- `docs/`: 일정표, 발표 자료, 실험 기록
+- `docs/`: 일정표.pdf, PPT, 실험기록, API명세
