@@ -79,3 +79,78 @@ http://127.0.0.1:8000
 ```bash
 http://127.0.0.1:8000/docs
 ```
+
+## 📌API 설명
+
+### 1. 서버 상태 확인 API
+
+서버가 정상 실행 중인지 확인하는 API입니다.
+
+- Method: `GET`
+- URL: `/health`
+
+#### Response
+```json
+{
+  "status": "ok",
+  "message": "server is running"
+}
+```
+
+---
+
+### 2. 이벤트 저장 API
+
+이벤트 데이터를 서버로 전송하고 저장하는 API입니다.
+
+- Method: `POST`
+- URL: `/event`
+
+#### Request Body
+```json
+{
+  "sound_type": "fire",
+  "risk_level": "high",
+  "message": "화재 알림 이벤트 발생"
+}
+```
+
+#### Response
+```json
+{
+  "status": "success",
+  "message": "event saved",
+  "data": {
+    "id": 1,
+    "sound_type": "fire",
+    "risk_level": "high",
+    "message": "화재 알림 이벤트 발생",
+    "created_at": "2026-05-08 10:25:32"
+  }
+}
+```
+
+---
+
+### 3. 이벤트 조회 API
+
+서버에 저장된 이벤트 목록을 조회하는 API입니다.
+
+- Method: `GET`
+- URL: `/events`
+
+#### Response
+```json
+{
+  "count": 1,
+  "events": [
+    {
+      "id": 1,
+      "sound_type": "fire",
+      "risk_level": "high",
+      "message": "화재 알림 이벤트 발생",
+      "created_at": "2026-05-08 10:25:32"
+    }
+  ]
+}
+```
