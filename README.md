@@ -72,11 +72,11 @@ uvicorn main:app --reload
 ```
 ### 4. 접속 확인
 #### 기본 서버 확인
-```bash
+```
 http://127.0.0.1:8000
 ```
 #### API 문서 확인
-```bash
+```
 http://127.0.0.1:8000/docs
 ```
 
@@ -99,9 +99,91 @@ http://127.0.0.1:8000/docs
 
 ---
 
-### 2. 이벤트 저장 API
+### 2. 알림음 등록 API
 
-이벤트 데이터를 서버로 전송하고 저장하는 API입니다.
+알림음 파일과 우선순위를 서버에 등록하는 API입니다. 업로드된 파일에서 FFT 기반 특징값을 자동 추출합니다.
+
+- Method: `POST`
+- URL: `/register-sound-file`
+- Content-Type: `multipart/form-data`
+
+#### Request Body
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| sound_name | string | 알림음 이름 (예: 화재, 초인종) |
+| priority | string | 우선순위 (`HIGH` / `MEDIUM` / `LOW`) |
+| file | file | 알림음 오디오 파일 (m4a, wav 등) |
+
+#### Response
+```json
+{
+  "status": "success",
+  "data": {
+    "sound_id": 1,
+    "sound_name": "화재",
+    "priority": "HIGH",
+    "file_info": {
+      "filename": "fire.m4a",
+      "content_type": "audio/x-m4a",
+      "file_size": 61149
+    },
+    "features": {
+      "peak_frequency": 6986.03,
+      "min_frequency": 31.04,
+      "max_frequency": 15975.46,
+      "min_volume": -28.61,
+      "min_repeat_count": 5,
+      "min_duration": 6.25,
+      "file_size": 61149
+    },
+    "created_at": "2026-05-10 20:55:05"
+  }
+}
+```
+
+---
+
+### 3. 등록된 알림음 조회 API
+
+서버에 등록된 알림음 목록을 조회하는 API입니다.
+
+- Method: `GET`
+- URL: `/registered-sounds`
+
+#### Response
+```json
+{
+  "count": 1,
+  "registered_sounds": [
+    {
+      "sound_id": 1,
+      "sound_name": "화재",
+      "priority": "HIGH",
+      "file_info": {
+        "filename": "fire.m4a",
+        "content_type": "audio/x-m4a",
+        "file_size": 61149
+      },
+      "features": {
+        "peak_frequency": 6986.03,
+        "min_frequency": 31.04,
+        "max_frequency": 15975.46,
+        "min_volume": -28.61,
+        "min_repeat_count": 5,
+        "min_duration": 6.25,
+        "file_size": 61149
+      },
+      "created_at": "2026-05-10 20:55:05"
+    }
+  ]
+}
+```
+
+---
+
+### 4. 이벤트 전송 API
+
+센서가 감지한 소리 데이터를 서버로 전송합니다. 등록된 알림음과 비교하여 감지 여부와 밴드 응답을 반환합니다.
 
 - Method: `POST`
 - URL: `/event`
@@ -109,30 +191,47 @@ http://127.0.0.1:8000/docs
 #### Request Body
 ```json
 {
-  "sound_type": "fire",
-  "risk_level": "high",
-  "message": "화재 알림 이벤트 발생"
+  "sensor_id": "sensor_01",
+  "location": "거실",
+  "peak_frequency": 6986.03,
+  "volume": -28.61,
+  "repeat_count": 5,
+  "duration": 6.25
 }
 ```
 
-#### Response
+#### Response (감지된 경우)
 ```json
 {
-  "status": "success",
-  "message": "event saved",
-  "data": {
-    "id": 1,
-    "sound_type": "fire",
-    "risk_level": "high",
-    "message": "화재 알림 이벤트 발생",
-    "created_at": "2026-05-08 10:25:32"
-  }
+  "detected": true,
+  "results": [
+    {
+      "detected": true,
+      "sound_id": 1,
+      "sound_name": "화재",
+      "priority": "HIGH",
+      "similarity": 100,
+      "band_response": {
+        "vibration_pattern": "strong",
+        "display_message": "긴급 알림",
+        "display_color": "red"
+      }
+    }
+  ]
+}
+```
+
+#### Response (감지 안 된 경우)
+```json
+{
+  "detected": false,
+  "results": []
 }
 ```
 
 ---
 
-### 3. 이벤트 조회 API
+### 5. 이벤트 조회 API
 
 서버에 저장된 이벤트 목록을 조회하는 API입니다.
 
@@ -146,10 +245,14 @@ http://127.0.0.1:8000/docs
   "events": [
     {
       "id": 1,
-      "sound_type": "fire",
-      "risk_level": "high",
-      "message": "화재 알림 이벤트 발생",
-      "created_at": "2026-05-08 10:25:32"
+      "sensor_id": "sensor_01",
+      "location": "거실",
+      "peak_frequency": 6986.03,
+      "volume": -28.61,
+      "repeat_count": 5,
+      "duration": 6.25,
+      "detected_results": [],
+      "created_at": "2026-05-10 21:00:00"
     }
   ]
 }
