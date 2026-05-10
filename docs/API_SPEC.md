@@ -16,22 +16,105 @@
 
 ---
 
-## 2. 소리 이벤트 전송
+## 2. 알림음 등록
+
+### POST /register-sound-file
+
+알림음 파일과 우선순위를 서버에 등록합니다.  
+업로드된 파일에서 FFT 기반 특징값(주파수, 음량, 반복 횟수, 지속 시간)을 자동 추출하여 저장합니다.
+
+- Content-Type: `multipart/form-data`
+
+#### Request Body
+
+| 필드명 | 타입 | 설명 |
+|---|---|---|
+| sound_name | string | 알림음 이름 (예: 화재, 초인종) |
+| priority | string | 우선순위 (`HIGH` / `MEDIUM` / `LOW`) |
+| file | file | 알림음 오디오 파일 (m4a, wav 등) |
+
+#### Response
+```json
+{
+  "status": "success",
+  "data": {
+    "sound_id": 1,
+    "sound_name": "화재",
+    "priority": "HIGH",
+    "file_info": {
+      "filename": "fire.m4a",
+      "content_type": "audio/x-m4a",
+      "file_size": 61149
+    },
+    "features": {
+      "peak_frequency": 6986.03,
+      "min_frequency": 31.04,
+      "max_frequency": 15975.46,
+      "min_volume": -28.61,
+      "min_repeat_count": 5,
+      "min_duration": 6.25,
+      "file_size": 61149
+    },
+    "created_at": "2026-05-10 20:55:05"
+  }
+}
+```
+
+---
+
+## 3. 등록된 알림음 조회
+
+### GET /registered-sounds
+
+서버에 등록된 알림음 목록을 조회합니다.
+
+#### Response
+```json
+{
+  "count": 1,
+  "registered_sounds": [
+    {
+      "sound_id": 1,
+      "sound_name": "화재",
+      "priority": "HIGH",
+      "file_info": {
+        "filename": "fire.m4a",
+        "content_type": "audio/x-m4a",
+        "file_size": 61149
+      },
+      "features": {
+        "peak_frequency": 6986.03,
+        "min_frequency": 31.04,
+        "max_frequency": 15975.46,
+        "min_volume": -28.61,
+        "min_repeat_count": 5,
+        "min_duration": 6.25,
+        "file_size": 61149
+      },
+      "created_at": "2026-05-10 20:55:05"
+    }
+  ]
+}
+```
+
+---
+
+## 4. 소리 이벤트 전송
 
 ### POST /event
 
 송신부 ESP32가 마이크 센서로 감지한 소리의 특징값을 서버로 전송합니다.  
-서버는 전달받은 주파수, 소리 크기, 반복 횟수, 지속 시간을 바탕으로 소리 종류와 위험도를 판단합니다.
+서버는 등록된 알림음과 비교하여 감지 여부 및 밴드 응답 정보를 반환합니다.
 
 #### Request Body
 ```json
 {
   "sensor_id": "sensor-001",
   "location": "kitchen",
-  "peak_frequency": 3500,
-  "volume": 82.5,
+  "peak_frequency": 6986.03,
+  "volume": -28.61,
   "repeat_count": 5,
-  "duration": 3.1
+  "duration": 6.25
 }
 ```
 
@@ -39,34 +122,43 @@
 |---|---|---|
 | sensor_id | string | 센서 고유 ID |
 | location | string | 센서 설치 위치 |
-| peak_frequency | number | FFT 분석 결과 가장 강하게 나타난 주파수 값 |
-| volume | number | 소리 크기 |
-| repeat_count | number | 일정 시간 동안 반복된 횟수 |
-| duration | number | 소리가 지속된 시간 |
+| peak_frequency | number | FFT 분석 결과 가장 강하게 나타난 주파수 값 (Hz) |
+| volume | number | 소리 크기 (dB) |
+| repeat_count | integer | 일정 시간 동안 반복된 횟수 |
+| duration | number | 소리가 지속된 시간 (초) |
 
-#### Response
+#### Response (감지된 경우)
 ```json
 {
-  "status": "success",
-  "message": "event saved",
-  "data": {
-    "id": 1,
-    "sensor_id": "sensor-001",
-    "location": "kitchen",
-    "peak_frequency": 3500,
-    "volume": 82.5,
-    "repeat_count": 5,
-    "duration": 3.1,
-    "sound_type": "fire_alarm",
-    "alert_level": "high",
-    "created_at": "2026-05-09 13:00:00"
-  }
+  "detected": true,
+  "results": [
+    {
+      "detected": true,
+      "sound_id": 1,
+      "sound_name": "화재",
+      "priority": "HIGH",
+      "similarity": 100,
+      "band_response": {
+        "vibration_pattern": "strong",
+        "display_message": "긴급 알림",
+        "display_color": "red"
+      }
+    }
+  ]
+}
+```
+
+#### Response (감지 안 된 경우)
+```json
+{
+  "detected": false,
+  "results": []
 }
 ```
 
 ---
 
-## 3. 이벤트 목록 조회
+## 5. 이벤트 목록 조회
 
 ### GET /events
 
@@ -82,13 +174,25 @@
       "id": 1,
       "sensor_id": "sensor-001",
       "location": "kitchen",
-      "peak_frequency": 3500,
-      "volume": 82.5,
+      "peak_frequency": 6986.03,
+      "volume": -28.61,
       "repeat_count": 5,
-      "duration": 3.1,
-      "sound_type": "fire_alarm",
-      "alert_level": "high",
-      "created_at": "2026-05-09 13:00:00"
+      "duration": 6.25,
+      "detected_results": [
+        {
+          "detected": true,
+          "sound_id": 1,
+          "sound_name": "화재",
+          "priority": "HIGH",
+          "similarity": 100,
+          "band_response": {
+            "vibration_pattern": "strong",
+            "display_message": "긴급 알림",
+            "display_color": "red"
+          }
+        }
+      ],
+      "created_at": "2026-05-10 21:00:00"
     }
   ]
 }
@@ -96,20 +200,23 @@
 
 ---
 
-## 소리 종류 예시
+## 우선순위(priority) 기준
 
-| sound_type | 의미 |
-|---|---|
-| fire_alarm | 화재 경보기 |
-| doorbell | 초인종 |
-| unknown | 미분류 소리 |
+| priority | 의미 | 진동 패턴 | 표시 색상 |
+|---|---|---|---|
+| HIGH | 화재 경보 등 즉시 확인이 필요한 긴급 알림 | 강하게 (strong) | 빨간색 (red) |
+| MEDIUM | 초인종 등 확인이 필요한 알림 | 중간 (medium) | 노란색 (yellow) |
+| LOW | 일반 알림 | 짧게 (short) | 파란색 (blue) |
 
 ---
 
-## 위험도 표
+## 유사도(similarity) 점수 기준
 
-| alert_level | 의미 |
+| 조건 | 배점 |
 |---|---|
-| high | 화재 경보기 등 즉시 확인이 필요한 위험 알림 |
-| medium | 초인종 등 확인이 필요한 알림 |
-| low | 일반 소음 또는 낮은 위험도 |
+| 주파수 범위 일치 | 40점 |
+| 음량 조건 충족 | 20점 |
+| 반복 횟수 조건 충족 | 30점 |
+| 지속 시간 조건 충족 | 10점 |
+
+- 100점 만점 기준 **70점 이상**이면 해당 알림음으로 감지
