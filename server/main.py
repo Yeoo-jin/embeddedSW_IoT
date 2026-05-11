@@ -1,11 +1,10 @@
 from fastapi import FastAPI, UploadFile, File, Form
 from pydantic import BaseModel
 from datetime import datetime
+from enum import Enum
 
 from audio_feature import extract_features_from_audio
 from detection_logic import detect_registered_sound
-
-from enum import Enum
 
 app = FastAPI()
 
@@ -16,18 +15,22 @@ registered_sounds = []
 events = []
 
 
-class Event(BaseModel):
-    sensor_id: str
-    location: str
-    peak_frequency: float
-    volume: float
-    repeat_count: int
-    duration: float
-
 class Priority(str, Enum):
     HIGH = "HIGH"
     MEDIUM = "MEDIUM"
     LOW = "LOW"
+
+
+class Event(BaseModel):
+    sensor_id: str
+    location: str
+    peak_frequency: float
+    min_frequency: float    # 추가 - audio_feature의 min_frequency
+    max_frequency: float    # 추가 - audio_feature의 max_frequency
+    volume: float           # audio_feature의 min_volume
+    repeat_count: int       # audio_feature의 min_repeat_count
+    duration: float         # audio_feature의 min_duration
+
 
 @app.get("/health")
 def health_check():
@@ -60,7 +63,7 @@ async def register_sound_file(
     registered_sound = {
         "sound_id": len(registered_sounds) + 1,
         "sound_name": sound_name,
-        "priority": priority.upper(),
+        "priority": priority.value,
         "file_info": file_info,
         "features": features,
         "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -87,6 +90,8 @@ def create_event(event: Event):
             "sensor_id": event.sensor_id,
             "location": event.location,
             "peak_frequency": event.peak_frequency,
+            "min_frequency": event.min_frequency,
+            "max_frequency": event.max_frequency,
             "volume": event.volume,
             "repeat_count": event.repeat_count,
             "duration": event.duration,
@@ -109,6 +114,8 @@ def create_event(event: Event):
         "sensor_id": event.sensor_id,
         "location": event.location,
         "peak_frequency": event.peak_frequency,
+        "min_frequency": event.min_frequency,
+        "max_frequency": event.max_frequency,
         "volume": event.volume,
         "repeat_count": event.repeat_count,
         "duration": event.duration,
