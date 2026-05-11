@@ -112,6 +112,8 @@
   "sensor_id": "sensor-001",
   "location": "kitchen",
   "peak_frequency": 6986.03,
+  "min_frequency": 31.04,
+  "max_frequency": 15975.46,
   "volume": -28.61,
   "repeat_count": 5,
   "duration": 6.25
@@ -123,6 +125,8 @@
 | sensor_id | string | 센서 고유 ID |
 | location | string | 센서 설치 위치 |
 | peak_frequency | number | FFT 분석 결과 가장 강하게 나타난 주파수 값 (Hz) |
+| min_frequency | number | 감지된 최소 주파수 (Hz) |
+| max_frequency | number | 감지된 최대 주파수 (Hz) |
 | volume | number | 소리 크기 (dB) |
 | repeat_count | integer | 일정 시간 동안 반복된 횟수 |
 | duration | number | 소리가 지속된 시간 (초) |
@@ -175,6 +179,8 @@
       "sensor_id": "sensor-001",
       "location": "kitchen",
       "peak_frequency": 6986.03,
+      "min_frequency": 31.04,
+      "max_frequency": 15975.46,
       "volume": -28.61,
       "repeat_count": 5,
       "duration": 6.25,
@@ -195,6 +201,82 @@
       "created_at": "2026-05-10 21:00:00"
     }
   ]
+}
+```
+
+---
+
+## 6. 알림 확인
+
+### GET /alert
+
+스마트 밴드가 1초마다 호출하여 현재 알림 상태를 확인합니다.
+
+#### Response (알림 있는 경우)
+```json
+{
+  "has_alert": true,
+  "sound_name": "화재",
+  "priority": "HIGH",
+  "band_response": {
+    "vibration_pattern": "strong",
+    "display_message": "긴급 알림",
+    "display_color": "red"
+  }
+}
+```
+
+#### Response (알림 없는 경우)
+```json
+{
+  "has_alert": false,
+  "sound_name": null,
+  "priority": null,
+  "band_response": null
+}
+```
+
+---
+
+## 7. 테스트 알림 발생
+
+### POST /test-alert
+
+스마트 밴드 테스트용 더미 알림을 강제로 발생시킵니다.  
+실제 센서 없이 밴드 동작을 테스트할 때 사용합니다.
+
+#### Response
+```json
+{
+  "status": "success",
+  "message": "테스트 알림이 설정되었습니다.",
+  "alert": {
+    "has_alert": true,
+    "sound_name": "테스트 알림",
+    "priority": "HIGH",
+    "band_response": {
+      "vibration_pattern": "strong",
+      "display_message": "긴급 알림",
+      "display_color": "red"
+    }
+  }
+}
+```
+
+---
+
+## 8. 알림 초기화
+
+### POST /clear-alert
+
+알림 확인 후 현재 알림 상태를 초기화합니다.  
+알림이 계속 반복되지 않도록 밴드에서 알림 확인 후 호출합니다.
+
+#### Response
+```json
+{
+  "status": "success",
+  "message": "알림이 초기화되었습니다."
 }
 ```
 

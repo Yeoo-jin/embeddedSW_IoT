@@ -56,6 +56,8 @@ cd embeddedSW_IoT
 pip install -r requirements.txt
 ```
 
+> ⚠️ ffmpeg가 설치되어 있어야 합니다. [ffmpeg 다운로드](https://ffmpeg.org/download.html) 후 PATH에 추가해주세요.
+
 ## 📌서버 실행 방법
 
 ### 1. 패키지 설치
@@ -194,11 +196,24 @@ http://127.0.0.1:8000/docs
   "sensor_id": "sensor_01",
   "location": "거실",
   "peak_frequency": 6986.03,
+  "min_frequency": 31.04,
+  "max_frequency": 15975.46,
   "volume": -28.61,
   "repeat_count": 5,
   "duration": 6.25
 }
 ```
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| sensor_id | string | 센서 고유 ID |
+| location | string | 센서 설치 위치 |
+| peak_frequency | number | 가장 강하게 나타난 주파수 (Hz) |
+| min_frequency | number | 감지된 최소 주파수 (Hz) |
+| max_frequency | number | 감지된 최대 주파수 (Hz) |
+| volume | number | 소리 크기 (dB) |
+| repeat_count | integer | 소리 반복 횟수 |
+| duration | number | 소리 지속 시간 (초) |
 
 #### Response (감지된 경우)
 ```json
@@ -248,6 +263,8 @@ http://127.0.0.1:8000/docs
       "sensor_id": "sensor_01",
       "location": "거실",
       "peak_frequency": 6986.03,
+      "min_frequency": 31.04,
+      "max_frequency": 15975.46,
       "volume": -28.61,
       "repeat_count": 5,
       "duration": 6.25,
@@ -255,5 +272,82 @@ http://127.0.0.1:8000/docs
       "created_at": "2026-05-10 21:00:00"
     }
   ]
+}
+```
+
+---
+
+### 6. 알림 확인 API
+
+스마트 밴드가 1초마다 호출하여 현재 알림 상태를 확인하는 API입니다.
+
+- Method: `GET`
+- URL: `/alert`
+
+#### Response (알림 있는 경우)
+```json
+{
+  "has_alert": true,
+  "sound_name": "화재",
+  "priority": "HIGH",
+  "band_response": {
+    "vibration_pattern": "strong",
+    "display_message": "긴급 알림",
+    "display_color": "red"
+  }
+}
+```
+
+#### Response (알림 없는 경우)
+```json
+{
+  "has_alert": false,
+  "sound_name": null,
+  "priority": null,
+  "band_response": null
+}
+```
+
+---
+
+### 7. 테스트 알림 발생 API
+
+스마트 밴드 테스트용 더미 알림을 강제로 발생시키는 API입니다.
+
+- Method: `POST`
+- URL: `/test-alert`
+
+#### Response
+```json
+{
+  "status": "success",
+  "message": "테스트 알림이 설정되었습니다.",
+  "alert": {
+    "has_alert": true,
+    "sound_name": "테스트 알림",
+    "priority": "HIGH",
+    "band_response": {
+      "vibration_pattern": "strong",
+      "display_message": "긴급 알림",
+      "display_color": "red"
+    }
+  }
+}
+```
+
+---
+
+### 8. 알림 초기화 API
+
+알림 확인 후 현재 알림 상태를 초기화하는 API입니다.
+
+- Method: `POST`
+- URL: `/clear-alert`
+
+#### Response
+```json
+{
+  "status": "success",
+  "message": "알림이 초기화되었습니다."
 }
 ```
