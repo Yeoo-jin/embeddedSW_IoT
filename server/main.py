@@ -14,6 +14,9 @@ registered_sounds = []
 # 감지 이벤트 저장소
 events = []
 
+# 현재 알림 상태
+current_alert = None
+
 
 class Priority(str, Enum):
     HIGH = "HIGH"
@@ -25,8 +28,8 @@ class Event(BaseModel):
     sensor_id: str
     location: str
     peak_frequency: float
-    min_frequency: float    # 추가 - audio_feature의 min_frequency
-    max_frequency: float    # 추가 - audio_feature의 max_frequency
+    min_frequency: float    # audio_feature의 min_frequency
+    max_frequency: float    # audio_feature의 max_frequency
     volume: float           # audio_feature의 min_volume
     repeat_count: int       # audio_feature의 min_repeat_count
     duration: float         # audio_feature의 min_duration
@@ -80,6 +83,8 @@ async def register_sound_file(
 
 @app.post("/event")
 def create_event(event: Event):
+    global current_alert
+
     # 등록된 알림음과 현재 소리 비교
     detected_results = detect_registered_sound(registered_sounds, event)
 
@@ -100,6 +105,15 @@ def create_event(event: Event):
         }
 
         events.append(saved_event)
+
+        # 가장 높은 유사도의 결과를 현재 알림으로 저장
+        top_result = max(detected_results, key=lambda x: x["similarity"])
+        current_alert = {
+            "has_alert": True,
+            "sound_name": top_result["sound_name"],
+            "priority": top_result["priority"],
+            "band_response": top_result["band_response"]
+        }
 
         print("알림 감지됨:", saved_event)
 
@@ -128,6 +142,51 @@ def create_event(event: Event):
     return {
         "detected": False,
         "results": []
+    }
+
+
+@app.get("/alert")
+def get_alert():
+    # B가 1초마다 확인하는 API
+    if current_alert:
+        return current_alert
+    return {
+        "has_alert": False,
+        "sound_name": None,
+        "priority": None,
+        "band_response": None
+    }
+
+
+@app.post("/test-alert")
+def test_alert():
+    # B 테스트용 더미 알림 강제 발생
+    global current_alert
+    current_alert = {
+        "has_alert": True,
+        "sound_name": "테스트 알림",
+        "priority": "HIGH",
+        "band_response": {
+            "vibration_pattern": "strong",
+            "display_message": "긴급 알림",
+            "display_color": "red"
+        }
+    }
+    return {
+        "status": "success",
+        "message": "테스트 알림이 설정되었습니다.",
+        "alert": current_alert
+    }
+
+
+@app.post("/clear-alert")
+def clear_alert():
+    # 알림 확인 후 초기화
+    global current_alert
+    current_alert = None
+    return {
+        "status": "success",
+        "message": "알림이 초기화되었습니다."
     }
 
 
