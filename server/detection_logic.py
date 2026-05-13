@@ -28,21 +28,21 @@ def get_band_response(priority: str):
     if priority == "HIGH":
         return {
             "vibration_pattern": "strong",
-            "display_message": "긴급 알림",
+            "display_message": "high",
             "display_color": "red"
         }
 
     elif priority == "MEDIUM":
         return {
             "vibration_pattern": "medium",
-            "display_message": "중요 알림",
+            "display_message": "medium",
             "display_color": "yellow"
         }
 
     else:
         return {
             "vibration_pattern": "short",
-            "display_message": "일반 알림",
+            "display_message": "low",
             "display_color": "blue"
         }
 
