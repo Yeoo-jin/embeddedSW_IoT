@@ -110,6 +110,7 @@ def create_event(event: Event):
         top_result = max(detected_results, key=lambda x: x["similarity"])
         current_alert = {
             "has_alert": True,
+            "is_confirmed": False,  # 확인 여부
             "sound_name": top_result["sound_name"],
             "priority": top_result["priority"],
             "band_response": top_result["band_response"]
@@ -148,8 +149,14 @@ def create_event(event: Event):
 @app.get("/alert")
 def get_alert():
     # B가 1초마다 확인하는 API
-    if current_alert:
-        return current_alert
+    # is_confirmed가 False인 경우만 알림 반환
+    if current_alert and not current_alert["is_confirmed"]:
+        return {
+            "has_alert": True,
+            "sound_name": current_alert["sound_name"],
+            "priority": current_alert["priority"],
+            "band_response": current_alert["band_response"]
+        }
     return {
         "has_alert": False,
         "sound_name": None,
@@ -164,6 +171,7 @@ def test_alert():
     global current_alert
     current_alert = {
         "has_alert": True,
+        "is_confirmed": False,
         "sound_name": "test-test-test",
         "priority": "HIGH",
         "band_response": {
@@ -181,9 +189,10 @@ def test_alert():
 
 @app.post("/clear-alert")
 def clear_alert():
-    # 알림 확인 후 초기화
+    # 알림 확인 처리 - current_alert를 None으로 만들지 않고 confirmed만 True로
     global current_alert
-    current_alert = None
+    if current_alert:
+        current_alert["is_confirmed"] = True
     return {
         "status": "success",
         "message": "clear-success"
