@@ -164,17 +164,17 @@ def test_alert():
     global current_alert
     current_alert = {
         "has_alert": True,
-        "sound_name": "테스트 알림",
+        "sound_name": "test-test-test",
         "priority": "HIGH",
         "band_response": {
             "vibration_pattern": "strong",
-            "display_message": "긴급 알림",
+            "display_message": "emergency",
             "display_color": "red"
         }
     }
     return {
         "status": "success",
-        "message": "테스트 알림이 설정되었습니다.",
+        "message": "test-success",
         "alert": current_alert
     }
 
@@ -186,7 +186,7 @@ def clear_alert():
     current_alert = None
     return {
         "status": "success",
-        "message": "알림이 초기화되었습니다."
+        "message": "clear-success"
     }
 
 
