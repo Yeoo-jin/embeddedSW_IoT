@@ -2,96 +2,143 @@
 
 ## 📌브랜치 구조
 
-- `sensor-dev`: 마이크 센서 개발 및 최종 실행 코드 업로드
-- `band-dev`: 웨어러블 밴드 개발 및 최종 실행 코드 업로드
-- `server-dev`: 서버 및 로직 개발
+* `sensor-dev`: 마이크 센서 개발 및 최종 실행 코드 업로드
+* `band-dev`: 웨어러블 밴드 개발 및 최종 실행 코드 업로드
+* `server-dev`: 서버 및 로직 개발
+
+---
 
 ## 📌폴더 구조
 
-- `docs/`: 일정표.pdf, PPT, 실험기록, API명세
-- `server/`: 서버 및 로직 개발
-- `README.md` : 프로젝트 설명 문서
-- `requirements.txt` : 프로젝트 실행에 필요한 패키지 목록
+* `docs/`: 일정표.pdf, PPT, 실험기록, API명세
+* `server/`: 서버 및 로직 개발
+* `README.md` : 프로젝트 설명 문서
+* `requirements.txt` : 프로젝트 실행에 필요한 패키지 목록
+
+---
 
 ## ⚠️ 주의사항
 
-- main 브랜치에서 직접 작업하지 않습니다.
-- 반드시 개인 브랜치에서 작업 후 Pull Request를 생성합니다.
+* main 브랜치에서 직접 작업하지 않습니다.
+* 반드시 개인 브랜치에서 작업 후 Pull Request를 생성합니다.
+
+---
 
 ## 📌Git 사용 규칙
-1. 코드를 수정하거나 push하기 전에는 항상 main 브랜치로 이동 후 최신 main 내용을 먼저 받아옵니다.
+
+### 1. 최신 main 내용 먼저 받아오기
+
 ```bash
 git checkout main
 git pull origin main
 ```
-2. 작업은 개인 브랜치에서 진행합니다.
+
+### 2. 개인 브랜치로 이동
+
 ```bash
 git checkout 개인 브랜치 이름(server-dev/band-dev/sensor-dev)
 ```
-3. 내 작업 내용 저장
-```bash  
+
+### 3. 작업 내용 저장
+
+```bash
 git add .
 git commit -m "작업 내용 요약"
 ```
-4. 내 브랜치에 main의 최신 내용 합치기(충돌 해결 위함)
+
+### 4. 최신 main 내용 다시 합치기
+
 ```bash
 git pull origin main
 ```
-5. 충돌 발생 시 수정 후 다시 add/commit
-6. 내 브랜치를 서버에 올리기
+
+### 5. 충돌 발생 시 수정 후 다시 add/commit
+
+### 6. GitHub에 업로드
+
 ```bash
 git push origin 개인 브랜치 이름
 ```
-7. GitHub 레포지토러 페이지에서 'Compare & pull request' 버튼 클릭
+
+### 7. Pull Request 생성
+
+GitHub 레포지토리 페이지에서 `Compare & pull request` 버튼 클릭
+
+---
 
 ## 📌최초 1회 세팅
-1. 레포지토리 clone 후 프로젝트 폴더 열기
+
+### 1. 레포지토리 clone
+
 ```bash
 git clone https://github.com/Yeeo-jin/embeddedSW_IoT.git
 cd embeddedSW_IoT
 ```
 
-2. 필요 패키지 설치
+### 2. 필요 패키지 설치
+
 ```bash
 pip install -r requirements.txt
 ```
 
-> ⚠️ ffmpeg가 설치되어 있어야 합니다. [ffmpeg 다운로드](https://ffmpeg.org/download.html) 후 PATH에 추가해주세요.
+> ⚠️ ffmpeg가 설치되어 있어야 합니다.
+> [https://ffmpeg.org/download.html](https://ffmpeg.org/download.html) 다운로드 후 PATH에 추가해주세요.
 
-## 📌서버 실행 방법
+---
 
-### 1. 패키지 설치
+# 📌서버 실행 방법
+
+## 1. 패키지 설치
+
 ```bash
 pip install -r requirements.txt
 ```
-### 2. 서버 폴더로 이동
+
+## 2. 서버 폴더 이동
+
 ```bash
 cd server
 ```
-### 3. 서버 실행
+
+## 3. 서버 실행
+
 ```bash
 uvicorn main:app --reload
 ```
-### 4. 접속 확인
-#### 기본 서버 확인
+
+## 4. ngrok 실행
+
+```bash
+ngrok http 8000
 ```
+
+## 5. 접속 확인
+
+### 기본 서버 확인
+
+```text
 http://127.0.0.1:8000
 ```
-#### API 문서 확인
-```
+
+### API 문서 확인
+
+```text
 http://127.0.0.1:8000/docs
 ```
 
-## 📌API 설명
+---
 
-### 1. 서버 상태 확인 API
+# 📌API 설명
+
+# 1. 서버 상태 확인 API
 
 서버가 정상 실행 중인지 확인하는 API입니다.
 
-- Method: `GET`
-- URL: `/health`
+* Method: `GET`
+* URL: `/health`
 
-#### Response
+## Response
+
 ```json
 {
   "status": "ok",
@@ -101,22 +148,28 @@ http://127.0.0.1:8000/docs
 
 ---
 
-### 2. 알림음 등록 API
+# 2. 알림음 등록 API
 
-알림음 파일과 우선순위를 서버에 등록하는 API입니다. 업로드된 파일에서 FFT 기반 특징값을 자동 추출합니다.
+알림음 파일과 사용자 정의 메시지를 서버에 등록하는 API입니다.
+업로드된 파일에서 FFT 기반 특징값을 자동 추출하며,
+사용자가 입력한 이모지와 텍스트는 스마트 밴드 UI에 그대로 표시됩니다.
 
-- Method: `POST`
-- URL: `/register-sound-file`
-- Content-Type: `multipart/form-data`
+* Method: `POST`
+* URL: `/register-sound-file`
+* Content-Type: `multipart/form-data`
 
-#### Request Body
-| 필드 | 타입 | 설명 |
-|------|------|------|
-| sound_name | string | 알림음 이름 (예: 화재, 초인종) |
-| priority | string | 우선순위 (`HIGH` / `MEDIUM` / `LOW`) |
-| file | file | 알림음 오디오 파일 (m4a, wav 등) |
+## Request Body
 
-#### Response
+| 필드           | 타입     | 설명                               |
+| ------------ | ------ | -------------------------------- |
+| sound_name   | string | 알림음 이름 (예: 화재, 초인종)              |
+| priority     | string | 우선순위 (`HIGH` / `MEDIUM` / `LOW`) |
+| emoji        | string | 스마트 밴드에 표시할 이모지 1개               |
+| display_text | string | 스마트 밴드에 표시할 영어 문구 (20자 이하)       |
+| file         | file   | 알림음 오디오 파일 (m4a, wav 등)          |
+
+## Response
+
 ```json
 {
   "status": "success",
@@ -124,6 +177,8 @@ http://127.0.0.1:8000/docs
     "sound_id": 1,
     "sound_name": "화재",
     "priority": "HIGH",
+    "emoji": "🔥",
+    "display_text": "Fire Alert",
     "file_info": {
       "filename": "fire.m4a",
       "content_type": "audio/x-m4a",
@@ -138,21 +193,22 @@ http://127.0.0.1:8000/docs
       "min_duration": 6.25,
       "file_size": 61149
     },
-    "created_at": "2026-05-10 20:55:05"
+    "created_at": "2026-05-14 15:00:00"
   }
 }
 ```
 
 ---
 
-### 3. 등록된 알림음 조회 API
+# 3. 등록된 알림음 조회 API
 
 서버에 등록된 알림음 목록을 조회하는 API입니다.
 
-- Method: `GET`
-- URL: `/registered-sounds`
+* Method: `GET`
+* URL: `/registered-sounds`
 
-#### Response
+## Response
+
 ```json
 {
   "count": 1,
@@ -161,6 +217,8 @@ http://127.0.0.1:8000/docs
       "sound_id": 1,
       "sound_name": "화재",
       "priority": "HIGH",
+      "emoji": "🔥",
+      "display_text": "Fire Alert",
       "file_info": {
         "filename": "fire.m4a",
         "content_type": "audio/x-m4a",
@@ -175,7 +233,7 @@ http://127.0.0.1:8000/docs
         "min_duration": 6.25,
         "file_size": 61149
       },
-      "created_at": "2026-05-10 20:55:05"
+      "created_at": "2026-05-14 15:00:00"
     }
   ]
 }
@@ -183,14 +241,17 @@ http://127.0.0.1:8000/docs
 
 ---
 
-### 4. 이벤트 전송 API
+# 4. 이벤트 전송 API
 
-센서가 감지한 소리 데이터를 서버로 전송합니다. 등록된 알림음과 비교하여 감지 여부와 밴드 응답을 반환합니다.
+센서가 감지한 소리 데이터를 서버로 전송합니다.
+등록된 알림음과 비교하여 감지 여부를 판단합니다.
+감지된 경우 스마트 밴드에 표시할 사용자 정의 메시지와 진동 패턴을 반환합니다.
 
-- Method: `POST`
-- URL: `/event`
+* Method: `POST`
+* URL: `/event`
 
-#### Request Body
+## Request Body
+
 ```json
 {
   "sensor_id": "sensor_01",
@@ -204,18 +265,19 @@ http://127.0.0.1:8000/docs
 }
 ```
 
-| 필드 | 타입 | 설명 |
-|------|------|------|
-| sensor_id | string | 센서 고유 ID |
-| location | string | 센서 설치 위치 |
-| peak_frequency | number | 가장 강하게 나타난 주파수 (Hz) |
-| min_frequency | number | 감지된 최소 주파수 (Hz) |
-| max_frequency | number | 감지된 최대 주파수 (Hz) |
-| volume | number | 소리 크기 (dB) |
-| repeat_count | integer | 소리 반복 횟수 |
-| duration | number | 소리 지속 시간 (초) |
+| 필드             | 타입      | 설명                  |
+| -------------- | ------- | ------------------- |
+| sensor_id      | string  | 센서 고유 ID            |
+| location       | string  | 센서 설치 위치            |
+| peak_frequency | number  | 가장 강하게 나타난 주파수 (Hz) |
+| min_frequency  | number  | 감지된 최소 주파수 (Hz)     |
+| max_frequency  | number  | 감지된 최대 주파수 (Hz)     |
+| volume         | number  | 소리 크기 (dB)          |
+| repeat_count   | integer | 소리 반복 횟수            |
+| duration       | number  | 소리 지속 시간 (초)        |
 
-#### Response (감지된 경우)
+## Response (감지된 경우)
+
 ```json
 {
   "detected": true,
@@ -225,10 +287,12 @@ http://127.0.0.1:8000/docs
       "sound_id": 1,
       "sound_name": "화재",
       "priority": "HIGH",
+      "emoji": "🔥",
+      "display_text": "Fire Alert",
       "similarity": 100,
       "band_response": {
         "vibration_pattern": "strong",
-        "display_message": "긴급 알림",
+        "display_message": "🔥 Fire Alert",
         "display_color": "red"
       }
     }
@@ -236,7 +300,8 @@ http://127.0.0.1:8000/docs
 }
 ```
 
-#### Response (감지 안 된 경우)
+## Response (감지 안 된 경우)
+
 ```json
 {
   "detected": false,
@@ -246,14 +311,15 @@ http://127.0.0.1:8000/docs
 
 ---
 
-### 5. 이벤트 조회 API
+# 5. 이벤트 조회 API
 
 서버에 저장된 이벤트 목록을 조회하는 API입니다.
 
-- Method: `GET`
-- URL: `/events`
+* Method: `GET`
+* URL: `/events`
 
-#### Response
+## Response
+
 ```json
 {
   "count": 1,
@@ -269,7 +335,7 @@ http://127.0.0.1:8000/docs
       "repeat_count": 5,
       "duration": 6.25,
       "detected_results": [],
-      "created_at": "2026-05-10 21:00:00"
+      "created_at": "2026-05-14 15:00:00"
     }
   ]
 }
@@ -277,58 +343,67 @@ http://127.0.0.1:8000/docs
 
 ---
 
-### 6. 알림 확인 API
+# 6. 알림 확인 API
 
 스마트 밴드가 1초마다 호출하여 현재 알림 상태를 확인하는 API입니다.
 
-- Method: `GET`
-- URL: `/alert`
+* Method: `GET`
+* URL: `/alert`
 
-#### Response (알림 있는 경우)
+## Response (알림 있는 경우)
+
 ```json
 {
   "has_alert": true,
   "sound_name": "화재",
   "priority": "HIGH",
+  "emoji": "🔥",
+  "display_text": "Fire Alert",
   "band_response": {
     "vibration_pattern": "strong",
-    "display_message": "긴급 알림",
+    "display_message": "🔥 Fire Alert",
     "display_color": "red"
   }
 }
 ```
 
-#### Response (알림 없는 경우)
+## Response (알림 없는 경우)
+
 ```json
 {
   "has_alert": false,
   "sound_name": null,
   "priority": null,
+  "emoji": null,
+  "display_text": null,
   "band_response": null
 }
 ```
 
 ---
 
-### 7. 테스트 알림 발생 API
+# 7. 테스트 알림 발생 API
 
 스마트 밴드 테스트용 더미 알림을 강제로 발생시키는 API입니다.
 
-- Method: `POST`
-- URL: `/test-alert`
+* Method: `POST`
+* URL: `/test-alert`
 
-#### Response
+## Response
+
 ```json
 {
   "status": "success",
-  "message": "테스트 알림이 설정되었습니다.",
+  "message": "test-success",
   "alert": {
     "has_alert": true,
-    "sound_name": "테스트 알림",
+    "sound_name": "test-alert",
     "priority": "HIGH",
+    "emoji": "🔥",
+    "display_text": "Fire Alert",
     "band_response": {
       "vibration_pattern": "strong",
-      "display_message": "긴급 알림",
+      "display_message": "🔥 Fire Alert",
       "display_color": "red"
     }
   }
@@ -337,17 +412,90 @@ http://127.0.0.1:8000/docs
 
 ---
 
-### 8. 알림 초기화 API
+# 8. 알림 초기화 API
 
 알림 확인 후 현재 알림 상태를 초기화하는 API입니다.
 
-- Method: `POST`
-- URL: `/clear-alert`
+* Method: `POST`
+* URL: `/clear-alert`
 
-#### Response
+## Response
+
 ```json
 {
   "status": "success",
-  "message": "알림이 초기화되었습니다."
+  "message": "clear-success"
 }
 ```
+
+---
+
+# 📌알림 우선순위 기준
+
+## HIGH
+
+### 예시
+
+* 화재 경보기
+* 비상 사이렌
+* 침입 경보
+* 즉시 대응이 필요한 위험 상황
+
+### 진동
+
+* strong
+* 긴 진동 반복
+
+### 색상
+
+* red
+
+---
+
+## MEDIUM
+
+### 예시
+
+* 초인종
+* 전화벨
+* 세탁 종료 알림
+
+### 진동
+
+* medium
+* 중간 길이 진동
+
+### 색상
+
+* yellow
+
+---
+
+## LOW
+
+### 예시
+
+* 일반 생활 알림
+* 단순 안내음
+
+### 진동
+
+* short
+* 짧은 진동 1회
+
+### 색상
+
+* blue
+
+---
+
+# 📌시연 흐름
+
+1. 사용자가 알림음을 업로드
+2. 사용자가 우선순위/이모지/메시지 입력
+3. 서버가 FFT 특징값 추출 후 저장
+4. 센서가 실시간 소리 감지
+5. 서버가 등록된 소리와 유사도 비교
+6. 감지 성공 시 스마트 밴드에 알림 전송
+7. 밴드 화면에 사용자 정의 메시지 표시
+8. 우선순위에 따라 다른 진동 패턴 출력
