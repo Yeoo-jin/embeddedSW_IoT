@@ -1,17 +1,41 @@
 def calculate_similarity(saved_features: dict, current_event):
     score = 0
 
-    if saved_features["min_frequency"] <= current_event.peak_frequency <= saved_features["max_frequency"]:
-        score += 40
+    # 1. peak_frequency 차이 비교
+    peak_diff = abs(saved_features["peak_frequency"] - current_event.peak_frequency)
 
-    if current_event.volume >= saved_features["min_volume"]:
+    if peak_diff <= 200:
+        score += 35
+    elif peak_diff <= 500:
         score += 20
 
-    if current_event.repeat_count >= saved_features["min_repeat_count"]:
-        score += 30
+    # 2. min~max frequency 범위 포함 여부
+    if saved_features["min_frequency"] <= current_event.peak_frequency <= saved_features["max_frequency"]:
+        score += 15
 
-    if current_event.duration >= saved_features["min_duration"]:
+    # 3. volume 차이 비교
+    volume_diff = abs(saved_features["volume"] - current_event.volume)
+
+    if volume_diff <= 10:
+        score += 20
+    elif volume_diff <= 20:
         score += 10
+
+    # 4. repeat_count 차이 비교
+    repeat_diff = abs(saved_features["repeat_count"] - current_event.repeat_count)
+
+    if repeat_diff <= 1:
+        score += 20
+    elif repeat_diff <= 2:
+        score += 10
+
+    # 5. duration 차이 비교
+    duration_diff = abs(saved_features["duration"] - current_event.duration)
+
+    if duration_diff <= 1:
+        score += 10
+    elif duration_diff <= 2:
+        score += 5
 
     return score
 
