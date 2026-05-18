@@ -242,7 +242,8 @@ def clear_alert():
     return {
         "status": "success",
         "message": "clear-success",
-        "queued_alerts": len(alert_queue)  # 밴드가 추가 알림 유무를 확인할 수 있도록 반환
+        "has_next_alert": current_alert is not None,
+        "queued_alerts": len(alert_queue)
     }
 
 
