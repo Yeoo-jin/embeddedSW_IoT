@@ -151,7 +151,7 @@ http://127.0.0.1:8000/docs
 # 2. 알림음 등록 API
 
 알림음 파일과 사용자 정의 메시지를 서버에 등록하는 API입니다.
-업로드된 파일에서 FFT 기반 특징값을 자동 추출하며,
+업로드된 파일에서 Spectral Centroid 및 FFT 기반 특징값을 자동 추출하며,
 사용자가 입력한 이모지와 텍스트는 스마트 밴드 UI에 그대로 표시됩니다.
 
 * Method: `POST`
@@ -185,7 +185,7 @@ http://127.0.0.1:8000/docs
       "file_size": 61149
     },
     "features": {
-      "peak_frequency": 6986.03,
+      "spectral_centroid": 3247.81,
       "min_frequency": 31.04,
       "max_frequency": 15975.46,
       "min_volume": -28.61,
@@ -225,7 +225,7 @@ http://127.0.0.1:8000/docs
         "file_size": 61149
       },
       "features": {
-        "peak_frequency": 6986.03,
+        "spectral_centroid": 3247.81,
         "min_frequency": 31.04,
         "max_frequency": 15975.46,
         "min_volume": -28.61,
@@ -256,7 +256,7 @@ http://127.0.0.1:8000/docs
 {
   "sensor_id": "sensor_01",
   "location": "거실",
-  "peak_frequency": 6986.03,
+  "spectral_centroid": 3247.81,
   "min_frequency": 31.04,
   "max_frequency": 15975.46,
   "volume": -28.61,
@@ -265,16 +265,16 @@ http://127.0.0.1:8000/docs
 }
 ```
 
-| 필드             | 타입      | 설명                  |
-| -------------- | ------- | ------------------- |
-| sensor_id      | string  | 센서 고유 ID            |
-| location       | string  | 센서 설치 위치            |
-| peak_frequency | number  | 가장 강하게 나타난 주파수 (Hz) |
-| min_frequency  | number  | 감지된 최소 주파수 (Hz)     |
-| max_frequency  | number  | 감지된 최대 주파수 (Hz)     |
-| volume         | number  | 소리 크기 (dB)          |
-| repeat_count   | integer | 소리 반복 횟수            |
-| duration       | number  | 소리 지속 시간 (초)        |
+| 필드                | 타입      | 설명                               |
+| ----------------- | ------- | -------------------------------- |
+| sensor_id         | string  | 센서 고유 ID                         |
+| location          | string  | 센서 설치 위치                         |
+| spectral_centroid | number  | 스펙트럼 무게중심 주파수 (Hz) — peak보다 환경 변화에 강함 |
+| min_frequency     | number  | 감지된 최소 주파수 (Hz)                  |
+| max_frequency     | number  | 감지된 최대 주파수 (Hz)                  |
+| volume            | number  | 소리 크기 (dB)                       |
+| repeat_count      | integer | 소리 반복 횟수                         |
+| duration          | number  | 소리 지속 시간 (초)                     |
 
 ## Response (감지된 경우)
 
@@ -328,7 +328,7 @@ http://127.0.0.1:8000/docs
       "id": 1,
       "sensor_id": "sensor_01",
       "location": "거실",
-      "peak_frequency": 6986.03,
+      "spectral_centroid": 3247.81,
       "min_frequency": 31.04,
       "max_frequency": 15975.46,
       "volume": -28.61,
@@ -463,7 +463,7 @@ http://127.0.0.1:8000/docs
 
 1. 사용자가 알림음을 업로드
 2. 사용자가 우선순위/이모지/메시지 입력
-3. 서버가 FFT 특징값 추출 후 저장
+3. 서버가 Spectral Centroid 및 FFT 특징값 추출 후 저장
 4. 센서가 실시간 소리 감지
 5. 서버가 등록된 소리와 유사도 비교
 6. 감지 성공 시 스마트 밴드에 알림 전송
