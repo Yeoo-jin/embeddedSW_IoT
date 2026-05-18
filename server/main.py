@@ -22,7 +22,7 @@ class Priority(str, Enum):
 class Event(BaseModel):
     sensor_id: str
     location: str
-    peak_frequency: float
+    spectral_centroid: float
     min_frequency: float
     max_frequency: float
     volume: float
@@ -104,7 +104,7 @@ def create_event(event: Event):
         "id": len(events) + 1,
         "sensor_id": event.sensor_id,
         "location": event.location,
-        "peak_frequency": event.peak_frequency,
+        "spectral_centroid": event.spectral_centroid,
         "min_frequency": event.min_frequency,
         "max_frequency": event.max_frequency,
         "volume": event.volume,

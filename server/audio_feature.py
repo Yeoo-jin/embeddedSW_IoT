@@ -21,9 +21,10 @@ def extract_features_from_audio(audio_bytes: bytes):
     fft_magnitude = np.abs(fft)
     frequencies = np.fft.rfftfreq(len(y), d=1.0 / sr)
 
-    peak_idx = np.argmax(fft_magnitude)
-    peak_frequency = float(frequencies[peak_idx])
+    # spectral_centroid: 전체 스펙트럼의 무게중심 → peak_frequency보다 환경 변화에 강함
+    spectral_centroid = float(np.mean(librosa.feature.spectral_centroid(y=y, sr=sr)))
 
+    # 평균 이상 에너지를 가진 주파수 대역만 사용
     threshold = np.mean(fft_magnitude)
     active_frequencies = frequencies[fft_magnitude >= threshold]
 
@@ -39,7 +40,7 @@ def extract_features_from_audio(audio_bytes: bytes):
     repeat_count = int(len(onsets))
 
     features = {
-        "peak_frequency": round(peak_frequency, 2),
+        "spectral_centroid": round(spectral_centroid, 2),
         "min_frequency": round(min_frequency, 2),
         "max_frequency": round(max_frequency, 2),
         "volume": round(volume, 2),
