@@ -242,7 +242,7 @@ def clear_alert():
     return {
         "status": "success",
         "message": "clear-success",
-        "has_next_alert": current_alert is not None,
+        "next_alert": current_alert,
         "queued_alerts": len(alert_queue)
     }
 
