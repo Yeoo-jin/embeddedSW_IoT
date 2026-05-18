@@ -1,17 +1,29 @@
 def calculate_similarity(saved_features: dict, current_event):
     score = 0
 
-    # 1. peak_frequency 차이 비교
-    peak_diff = abs(saved_features["peak_frequency"] - current_event.peak_frequency)
+    # 1. spectral_centroid 비교 (전체 스펙트럼 무게중심, peak보다 환경 변화에 강함)
+    centroid_diff = abs(saved_features["spectral_centroid"] - current_event.spectral_centroid)
 
-    if peak_diff <= 200:
-        score += 35
-    elif peak_diff <= 500:
-        score += 20
-
-    # 2. min~max frequency 범위 포함 여부
-    if saved_features["min_frequency"] <= current_event.peak_frequency <= saved_features["max_frequency"]:
+    if centroid_diff <= 500:
+        score += 25
+    elif centroid_diff <= 1000:
         score += 15
+
+    # 2. 주파수 범위 겹침 비율(IoU) 비교 — 단순 포함 여부 대신 겹치는 정도를 측정
+    overlap_start = max(saved_features["min_frequency"], current_event.min_frequency)
+    overlap_end = min(saved_features["max_frequency"], current_event.max_frequency)
+    overlap = max(0.0, overlap_end - overlap_start)
+
+    saved_range = saved_features["max_frequency"] - saved_features["min_frequency"]
+    current_range = current_event.max_frequency - current_event.min_frequency
+    union = saved_range + current_range - overlap
+
+    overlap_ratio = overlap / union if union > 0 else 0.0
+
+    if overlap_ratio >= 0.6:
+        score += 20
+    elif overlap_ratio >= 0.3:
+        score += 10
 
     # 3. volume 차이 비교
     volume_diff = abs(saved_features["volume"] - current_event.volume)
@@ -33,9 +45,9 @@ def calculate_similarity(saved_features: dict, current_event):
     duration_diff = abs(saved_features["duration"] - current_event.duration)
 
     if duration_diff <= 1:
-        score += 10
+        score += 15
     elif duration_diff <= 2:
-        score += 5
+        score += 8
 
     return score
 
