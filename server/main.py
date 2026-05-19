@@ -32,7 +32,6 @@ class Event(BaseModel):
     min_frequency: float
     max_frequency: float
     volume: float
-    repeat_count: int
     duration: float
 
 
@@ -135,7 +134,6 @@ def create_event(event: Event):
         "min_frequency": event.min_frequency,
         "max_frequency": event.max_frequency,
         "volume": event.volume,
-        "repeat_count": event.repeat_count,
         "duration": event.duration,
         "detected_results": detected_results,
         "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")

@@ -43,16 +43,11 @@ def extract_features_from_audio(audio_bytes: bytes):
 
     duration = float(librosa.get_duration(y=y, sr=sr))
 
-    # onset: 소리가 새로 시작되는 시점 — 반복음(초인종, 화재경보 등) 횟수 추정에 사용
-    onsets = librosa.onset.onset_detect(y=y, sr=sr)
-    repeat_count = int(len(onsets))
-
     features = {
         "spectral_centroid": round(spectral_centroid, 2),
         "min_frequency": round(min_frequency, 2),
         "max_frequency": round(max_frequency, 2),
         "volume": round(volume, 2),
-        "repeat_count": repeat_count,
         "duration": round(duration, 2),
         "file_size": len(audio_bytes)
     }
