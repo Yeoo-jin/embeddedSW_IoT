@@ -59,9 +59,9 @@ def health_check():
 async def register_sound_file(
     sound_name: str = Form(...),
     priority: Priority = Form(...),
-    emoji: str = Form(...),
-    display_text: str = Form(...),
-    file: UploadFile = File(...)
+    file: UploadFile = File(...),
+    emoji: str = Form(default="🔔"),
+    display_text: str = Form(default="Alert"),
 ):
     # 이모지 1개 제한
     if len(emoji) != 1:
