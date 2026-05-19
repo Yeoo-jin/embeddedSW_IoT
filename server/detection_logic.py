@@ -1,9 +1,9 @@
-def calculate_similarity(saved_features: dict, current_event):
+def calculate_similarity(saved_features: dict, current_features: dict):
     score = 0
     max_score = 100
 
     # 1. spectral_centroid 비교 (30점)
-    centroid_diff = abs(saved_features["spectral_centroid"] - current_event.spectral_centroid)
+    centroid_diff = abs(saved_features["spectral_centroid"] - current_features["spectral_centroid"])
 
     if centroid_diff <= 500:
         score += 30
@@ -11,16 +11,15 @@ def calculate_similarity(saved_features: dict, current_event):
         score += 20
 
     # 2. 주파수 범위 겹침 비율(IoU) 비교 (25점)
-    # 센서가 0,0을 보내면 주파수 측정 실패로 간주하고 해당 항목 제외
-    if current_event.min_frequency == 0 and current_event.max_frequency == 0:
+    if current_features["min_frequency"] == 0 and current_features["max_frequency"] == 0:
         max_score -= 25
     else:
-        overlap_start = max(saved_features["min_frequency"], current_event.min_frequency)
-        overlap_end = min(saved_features["max_frequency"], current_event.max_frequency)
+        overlap_start = max(saved_features["min_frequency"], current_features["min_frequency"])
+        overlap_end = min(saved_features["max_frequency"], current_features["max_frequency"])
         overlap = max(0.0, overlap_end - overlap_start)
 
         saved_range = saved_features["max_frequency"] - saved_features["min_frequency"]
-        current_range = current_event.max_frequency - current_event.min_frequency
+        current_range = current_features["max_frequency"] - current_features["min_frequency"]
         union = saved_range + current_range - overlap
 
         overlap_ratio = overlap / union if union > 0 else 0.0
@@ -31,24 +30,21 @@ def calculate_similarity(saved_features: dict, current_event):
             score += 10
 
     # 3. volume 차이 비교 (25점)
-    volume_diff = abs(saved_features["volume"] - current_event.volume)
+    volume_diff = abs(saved_features["volume"] - current_features["volume"])
 
     if volume_diff <= 10:
         score += 25
     elif volume_diff <= 20:
         score += 10
 
-    # 4. duration 비교 (20점)
-    # 센서가 ms 단위로 보낼 경우 초로 변환 (100 초과이면 ms로 간주)
-    current_duration = current_event.duration / 1000 if current_event.duration > 100 else current_event.duration
-    duration_diff = abs(saved_features["duration"] - current_duration)
+    # 4. duration 비교 (20점) — 둘 다 librosa 기준이므로 단위 변환 불필요
+    duration_diff = abs(saved_features["duration"] - current_features["duration"])
 
     if duration_diff <= 1:
         score += 20
     elif duration_diff <= 2:
         score += 10
 
-    # 비교 가능한 항목 기준으로 100점 만점 정규화
     return round(score / max_score * 100) if max_score > 0 else 0
 
 
@@ -78,11 +74,11 @@ def get_band_response(priority: str, emoji: str, display_text: str):
         }
 
 
-def detect_registered_sound(registered_sounds: list, current_event):
+def detect_registered_sound(registered_sounds: list, current_features: dict):
     detected_results = []
 
     for saved_sound in registered_sounds:
-        score = calculate_similarity(saved_sound["features"], current_event)
+        score = calculate_similarity(saved_sound["features"], current_features)
 
         # 70점 이상을 동일 소리로 판단 (실험 기반 임계값)
         if score >= 70:
