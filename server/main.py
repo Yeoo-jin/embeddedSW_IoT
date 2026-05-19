@@ -126,6 +126,12 @@ def create_event(event: Event):
     # 등록된 모든 소리와 유사도 비교
     detected_results = detect_registered_sound(registered_sounds, event)
 
+    if not detected_results:
+        return {
+            "detected": False,
+            "results": []
+        }
+
     saved_event = {
         "id": len(events) + 1,
         "sensor_id": event.sensor_id,
@@ -173,10 +179,6 @@ def create_event(event: Event):
             "results": detected_results
         }
 
-    return {
-        "detected": False,
-        "results": []
-    }
 
 
 @app.get("/alert")
