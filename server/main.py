@@ -25,14 +25,6 @@ class Priority(str, Enum):
     LOW = "LOW"
 
 
-class Event(BaseModel):
-    sensor_id: str
-    location: str
-    spectral_centroid: float
-    min_frequency: float
-    max_frequency: float
-    volume: float
-    duration: float
 
 
 def _is_duplicate(sound_id: int) -> bool:
@@ -120,11 +112,17 @@ async def register_sound_file(
 
 
 @app.post("/event")
-def create_event(event: Event):
+async def create_event(
+    sensor_id: str = Form(...),
+    location: str = Form(...),
+    file: UploadFile = File(...)
+):
     global current_alert
 
-    # 등록된 모든 소리와 유사도 비교
-    detected_results = detect_registered_sound(registered_sounds, event)
+    audio_bytes = await file.read()
+    features = extract_features_from_audio(audio_bytes)
+
+    detected_results = detect_registered_sound(registered_sounds, features)
 
     if not detected_results:
         return {
@@ -134,13 +132,13 @@ def create_event(event: Event):
 
     saved_event = {
         "id": len(events) + 1,
-        "sensor_id": event.sensor_id,
-        "location": event.location,
-        "spectral_centroid": event.spectral_centroid,
-        "min_frequency": event.min_frequency,
-        "max_frequency": event.max_frequency,
-        "volume": event.volume,
-        "duration": event.duration,
+        "sensor_id": sensor_id,
+        "location": location,
+        "spectral_centroid": features["spectral_centroid"],
+        "min_frequency": features["min_frequency"],
+        "max_frequency": features["max_frequency"],
+        "volume": features["volume"],
+        "duration": features["duration"],
         "detected_results": detected_results,
         "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     }
