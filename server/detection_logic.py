@@ -1,28 +1,27 @@
 def calculate_similarity(saved_features: dict, current_event):
     score = 0
 
-    # 1. spectral_centroid 비교 (전체 스펙트럼 무게중심, peak보다 환경 변화에 강함)
+    # 1. spectral_centroid 비교
     centroid_diff = abs(saved_features["spectral_centroid"] - current_event.spectral_centroid)
 
     if centroid_diff <= 500:
-        score += 25
+        score += 30
     elif centroid_diff <= 1000:
-        score += 15
+        score += 20
 
     # 2. 주파수 범위 겹침 비율(IoU) 비교
-    # 단순 포함 여부(contains) 대신 IoU를 사용해 부분 겹침도 비례적으로 점수에 반영
     overlap_start = max(saved_features["min_frequency"], current_event.min_frequency)
     overlap_end = min(saved_features["max_frequency"], current_event.max_frequency)
-    overlap = max(0.0, overlap_end - overlap_start)  # 겹치지 않으면 0
+    overlap = max(0.0, overlap_end - overlap_start)
 
     saved_range = saved_features["max_frequency"] - saved_features["min_frequency"]
     current_range = current_event.max_frequency - current_event.min_frequency
-    union = saved_range + current_range - overlap  # IoU 분모
+    union = saved_range + current_range - overlap
 
     overlap_ratio = overlap / union if union > 0 else 0.0
 
     if overlap_ratio >= 0.6:
-        score += 20
+        score += 25
     elif overlap_ratio >= 0.3:
         score += 10
 
@@ -30,25 +29,17 @@ def calculate_similarity(saved_features: dict, current_event):
     volume_diff = abs(saved_features["volume"] - current_event.volume)
 
     if volume_diff <= 10:
-        score += 20
+        score += 25
     elif volume_diff <= 20:
         score += 10
 
-    # 4. repeat_count 차이 비교 (반복 횟수가 소리 패턴을 결정하는 핵심 요소)
-    repeat_diff = abs(saved_features["repeat_count"] - current_event.repeat_count)
-
-    if repeat_diff <= 1:
-        score += 20
-    elif repeat_diff <= 2:
-        score += 10
-
-    # 5. duration 차이 비교 (단위: 초)
+    # 4. duration 차이 비교 (단위: 초)
     duration_diff = abs(saved_features["duration"] - current_event.duration)
 
     if duration_diff <= 1:
-        score += 15
+        score += 20
     elif duration_diff <= 2:
-        score += 8
+        score += 10
 
     return score  # 최대 100점
 
