@@ -5,18 +5,30 @@ from enum import Enum
 
 from audio_feature import extract_features_from_audio
 from detection_logic import detect_registered_sound
+from database import (
+    init_db, save_registered_sound, load_registered_sounds,
+    save_alert, load_alert_history, load_last_alert_times
+)
 
 app = FastAPI()
 
-# 서버 재시작 시 초기화되는 인메모리 상태 (DB 미사용)
-registered_sounds = []  # 등록된 알림음 목록
-events = []             # 수신된 센서 이벤트 이력
+registered_sounds = []  # 등록된 알림음 목록 (DB에서 로드, detection 속도 위해 메모리 유지)
+events = []             # 수신된 센서 이벤트 이력 (인메모리)
 current_alert = None    # 현재 밴드에 표시 중인 알림
 alert_queue = []        # 대기 중인 알림 목록 (HIGH → MEDIUM → LOW 정렬 유지)
 alert_history = {}      # {sound_id: 마지막_알림_datetime} — 중복 제거용
 
 PRIORITY_ORDER = {"HIGH": 0, "MEDIUM": 1, "LOW": 2}
 DUPLICATE_COOLDOWN_SECONDS = 60  # 같은 소리가 1분 이내 재감지되면 무시
+
+
+@app.on_event("startup")
+def startup():
+    global registered_sounds, alert_history
+    init_db()
+    registered_sounds = load_registered_sounds()
+    for sound_id, last_at_str in load_last_alert_times().items():
+        alert_history[sound_id] = datetime.strptime(last_at_str, "%Y-%m-%d %H:%M:%S")
 
 
 class Priority(str, Enum):
@@ -97,21 +109,32 @@ async def register_sound_file(
     audio_bytes = await file.read()
     features = extract_features_from_audio(audio_bytes)
 
-    file_info = {
-        "filename": file.filename,
-        "content_type": file.content_type,
-        "file_size": len(audio_bytes)
-    }
+    created_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    sound_id = save_registered_sound(
+        sound_name=sound_name,
+        priority=priority.value,
+        emoji=emoji,
+        display_text=display_text,
+        filename=file.filename,
+        content_type=file.content_type,
+        file_size=len(audio_bytes),
+        features=features,
+        created_at=created_at,
+    )
 
     registered_sound = {
-        "sound_id": len(registered_sounds) + 1,
+        "sound_id": sound_id,
         "sound_name": sound_name,
         "priority": priority.value,
         "emoji": emoji,
         "display_text": display_text,
-        "file_info": file_info,
+        "file_info": {
+            "filename": file.filename,
+            "content_type": file.content_type,
+            "file_size": len(audio_bytes),
+        },
         "features": features,
-        "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        "created_at": created_at,
     }
 
     registered_sounds.append(registered_sound)
@@ -132,7 +155,6 @@ def create_event(event: Event):
         "id": len(events) + 1,
         "sensor_id": event.sensor_id,
         "location": event.location,
-        "peak_frequency": event.peak_frequency,
         "min_frequency": event.min_frequency,
         "max_frequency": event.max_frequency,
         "volume": event.volume,
@@ -160,6 +182,15 @@ def create_event(event: Event):
             continue
 
         alert_history[sound_id] = now
+        save_alert(
+            sound_id=sound_id,
+            sound_name=result["sound_name"],
+            sensor_id=event.sensor_id,
+            location=event.location,
+            priority=result["priority"],
+            similarity=result["similarity"],
+            detected_at=now.strftime("%Y-%m-%d %H:%M:%S"),
+        )
         _enqueue_alert({
             "sound_id": sound_id,
             "sound_name": result["sound_name"],
@@ -260,4 +291,13 @@ def get_events():
     return {
         "count": len(events),
         "events": events
+    }
+
+
+@app.get("/alert-history")
+def get_alert_history():
+    history = load_alert_history()
+    return {
+        "count": len(history),
+        "alert_history": history
     }
