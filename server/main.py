@@ -7,7 +7,8 @@ from audio_feature import extract_features_from_audio
 from detection_logic import detect_registered_sound
 from database import (
     init_db, save_registered_sound, load_registered_sounds,
-    save_alert, load_alert_history, load_last_alert_times
+    save_alert, load_alert_history, load_last_alert_times,
+    delete_registered_sound
 )
 
 app = FastAPI()
@@ -284,6 +285,25 @@ def get_registered_sounds():
         "count": len(registered_sounds),
         "registered_sounds": registered_sounds
     }
+
+
+@app.get("/registered-sounds/{sound_id}")
+def get_registered_sound(sound_id: int):
+    sound = next((s for s in registered_sounds if s["sound_id"] == sound_id), None)
+    if sound is None:
+        return {"status": "fail", "message": f"sound_id {sound_id} not found"}
+    return {"status": "success", "data": sound}
+
+
+@app.delete("/registered-sounds/{sound_id}")
+def delete_sound(sound_id: int):
+    global registered_sounds
+    sound = next((s for s in registered_sounds if s["sound_id"] == sound_id), None)
+    if sound is None:
+        return {"status": "fail", "message": f"sound_id {sound_id} not found"}
+    delete_registered_sound(sound_id)
+    registered_sounds = [s for s in registered_sounds if s["sound_id"] != sound_id]
+    return {"status": "success", "message": f"sound_id {sound_id} deleted"}
 
 
 @app.get("/events")

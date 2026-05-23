@@ -102,6 +102,14 @@ def load_alert_history() -> list:
     return [dict(row) for row in rows]
 
 
+def delete_registered_sound(sound_id: int) -> bool:
+    with _get_conn() as conn:
+        cursor = conn.execute(
+            "DELETE FROM registered_sounds WHERE id = ?", (sound_id,)
+        )
+        return cursor.rowcount > 0
+
+
 def load_last_alert_times() -> dict:
     """sound_id별 마지막 알림 시각 반환 — 서버 재시작 후 쿨다운 복원용"""
     with _get_conn() as conn:
