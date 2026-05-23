@@ -18,7 +18,7 @@ def extract_features_from_audio(audio_bytes: bytes):
     wav_buffer = convert_to_wav(audio_bytes)
 
     # sr=None: 원본 샘플링 레이트 유지 (librosa 기본값인 22050Hz로 리샘플링하지 않음)
-    y, sr = librosa.load(wav_buffer, sr=None)
+    y, sr = librosa.load(wav_buffer, sr=16000)
 
     # FFT로 주파수 성분 분해
     fft = np.fft.rfft(y)

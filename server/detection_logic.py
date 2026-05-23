@@ -2,12 +2,12 @@ def calculate_similarity(saved_features: dict, current_event):
     score = 0
     max_score = 100
 
-    # 1. peak_frequency 비교 (30점)
-    saved_peak = saved_features.get("peak_frequency", 0)
-    peak_diff = abs(saved_peak - current_event.peak_frequency)
-    if peak_diff <= 500:
+    # 1. spectral_centroid 비교 (30점)
+    saved_centroid = saved_features.get("spectral_centroid", 0)
+    centroid_diff = abs(saved_centroid - current_event.spectral_centroid)
+    if centroid_diff <= 500:
         score += 30
-    elif peak_diff <= 1000:
+    elif centroid_diff <= 1000:
         score += 15
 
     # 2. 주파수 범위 겹침 비율(IoU) 비교 (25점)

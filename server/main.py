@@ -28,7 +28,7 @@ class Priority(str, Enum):
 class Event(BaseModel):
     sensor_id: str
     location: str
-    peak_frequency: float
+    spectral_centroid: float
     min_frequency: float
     max_frequency: float
     volume: float
