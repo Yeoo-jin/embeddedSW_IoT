@@ -47,8 +47,15 @@ def extract_features_from_audio(audio_bytes: bytes):
 
     duration = float(librosa.get_duration(y=y, sr=sr))
 
+    peak_idx = np.argmax(fft_magnitude)
+    peak_frequency = float(frequencies[peak_idx])
+
+    onsets = librosa.onset.onset_detect(y=y, sr=sr)
+    repeat_count = int(len(onsets))
+
     features = {
         "spectral_centroid": round(spectral_centroid, 2),
+        "peak_frequency": round(peak_frequency, 2),
         "min_frequency": round(min_frequency, 2),
         "max_frequency": round(max_frequency, 2),
         "volume": round(volume, 2),

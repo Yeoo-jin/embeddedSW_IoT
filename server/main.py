@@ -25,6 +25,17 @@ class Priority(str, Enum):
     LOW = "LOW"
 
 
+class Event(BaseModel):
+    sensor_id: str
+    location: str
+    spectral_centroid: float
+    min_frequency: float
+    max_frequency: float
+    volume: float
+    repeat_count: int
+    duration: float
+
+
 
 
 def _is_duplicate(sound_id: int) -> bool:
@@ -112,17 +123,26 @@ async def register_sound_file(
 
 
 @app.post("/event")
-async def create_event(
-    sensor_id: str = Form(...),
-    location: str = Form(...),
-    file: UploadFile = File(...)
-):
+def create_event(event: Event):
     global current_alert
 
-    audio_bytes = await file.read()
-    features = extract_features_from_audio(audio_bytes)
+    detected_results = detect_registered_sound(registered_sounds, event)
 
-    detected_results = detect_registered_sound(registered_sounds, features)
+    saved_event = {
+        "id": len(events) + 1,
+        "sensor_id": event.sensor_id,
+        "location": event.location,
+        "peak_frequency": event.peak_frequency,
+        "min_frequency": event.min_frequency,
+        "max_frequency": event.max_frequency,
+        "volume": event.volume,
+        "repeat_count": event.repeat_count,
+        "duration": event.duration,
+        "detected_results": detected_results,
+        "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    }
+
+    events.append(saved_event)
 
     if not detected_results:
         return {
@@ -130,52 +150,34 @@ async def create_event(
             "results": []
         }
 
-    saved_event = {
-        "id": len(events) + 1,
-        "sensor_id": sensor_id,
-        "location": location,
-        "spectral_centroid": features["spectral_centroid"],
-        "min_frequency": features["min_frequency"],
-        "max_frequency": features["max_frequency"],
-        "volume": features["volume"],
-        "duration": features["duration"],
-        "detected_results": detected_results,
-        "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    now = datetime.now()
+
+    for result in detected_results:
+        sound_id = result["sound_id"]
+
+        if _is_duplicate(sound_id):
+            print(f"중복 알림 무시: {result['sound_name']} (쿨다운 {DUPLICATE_COOLDOWN_SECONDS}초)")
+            continue
+
+        alert_history[sound_id] = now
+        _enqueue_alert({
+            "sound_id": sound_id,
+            "sound_name": result["sound_name"],
+            "priority": result["priority"],
+            "emoji": result["emoji"],
+            "display_text": result["display_text"],
+            "band_response": result["band_response"]
+        })
+
+    if current_alert is None and alert_queue:
+        _dequeue_next_alert()
+
+    print("알림 감지됨:", saved_event)
+
+    return {
+        "detected": True,
+        "results": detected_results
     }
-
-    events.append(saved_event)
-
-    if detected_results:
-        now = datetime.now()
-
-        for result in detected_results:
-            sound_id = result["sound_id"]
-
-            # 쿨다운 중인 알림은 큐에 추가하지 않음
-            if _is_duplicate(sound_id):
-                print(f"중복 알림 무시: {result['sound_name']} (쿨다운 {DUPLICATE_COOLDOWN_SECONDS}초)")
-                continue
-
-            alert_history[sound_id] = now  # 마지막 알림 시각 갱신
-            _enqueue_alert({
-                "sound_id": sound_id,
-                "sound_name": result["sound_name"],
-                "priority": result["priority"],
-                "emoji": result["emoji"],
-                "display_text": result["display_text"],
-                "band_response": result["band_response"]
-            })
-
-        # 현재 표시 중인 알림이 없을 때만 즉시 dequeue
-        if current_alert is None and alert_queue:
-            _dequeue_next_alert()
-
-        print("알림 감지됨:", saved_event)
-
-        return {
-            "detected": True,
-            "results": detected_results
-        }
 
 
 
