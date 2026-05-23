@@ -18,7 +18,7 @@ def extract_features_from_audio(audio_bytes: bytes):
     wav_buffer = convert_to_wav(audio_bytes)
 
     # sr=None: 원본 샘플링 레이트 유지 (librosa 기본값인 22050Hz로 리샘플링하지 않음)
-    y, sr = librosa.load(wav_buffer, sr=None)
+    y, sr = librosa.load(wav_buffer, sr=16000)
 
     # FFT로 주파수 성분 분해
     fft = np.fft.rfft(y)
@@ -34,11 +34,15 @@ def extract_features_from_audio(audio_bytes: bytes):
     threshold = np.mean(fft_magnitude)
     active_frequencies = frequencies[fft_magnitude >= threshold]
 
-    min_frequency = float(np.min(active_frequencies)) if len(active_frequencies) > 0 else 0.0
-    max_frequency = float(np.max(active_frequencies)) if len(active_frequencies) > 0 else 0.0
+    min_frequency = (
+        float(np.min(active_frequencies)) if len(active_frequencies) > 0 else 0.0
+    )
+    max_frequency = (
+        float(np.max(active_frequencies)) if len(active_frequencies) > 0 else 0.0
+    )
 
     # RMS 기반 dBFS 음량 계산 (1e-9: log(0) 방지용 오프셋)
-    rms = float(np.sqrt(np.mean(y ** 2)))
+    rms = float(np.sqrt(np.mean(y**2)))
     volume = float(20 * np.log10(rms + 1e-9))
 
     duration = float(librosa.get_duration(y=y, sr=sr))
@@ -49,7 +53,7 @@ def extract_features_from_audio(audio_bytes: bytes):
         "max_frequency": round(max_frequency, 2),
         "volume": round(volume, 2),
         "duration": round(duration, 2),
-        "file_size": len(audio_bytes)
+        "file_size": len(audio_bytes),
     }
 
     return features
