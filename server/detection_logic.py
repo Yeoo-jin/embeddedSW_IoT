@@ -1,81 +1,77 @@
+import numpy as np
+
+
+def cosine_similarity(vec1, vec2) -> float:
+    v1 = np.array(vec1, dtype=float)
+    v2 = np.array(vec2, dtype=float)
+
+    if len(v1) != len(v2) or len(v1) == 0:
+        return 0.0
+
+    norm1 = np.linalg.norm(v1)
+    norm2 = np.linalg.norm(v2)
+
+    if norm1 == 0 or norm2 == 0:
+        return 0.0
+
+    similarity = float(np.dot(v1, v2) / (norm1 * norm2))
+    return max(0.0, similarity)
+
+
 def calculate_similarity(saved_features: dict, current_event):
-    score = 0
-    max_score = 100
+    saved_mfcc_mean = saved_features.get("mfcc_mean", [])
+    saved_mfcc_std = saved_features.get("mfcc_std", [])
 
-    # 1. spectral_centroid 비교 (30점)
-    saved_centroid = saved_features.get("spectral_centroid", 0)
-    centroid_diff = abs(saved_centroid - current_event.spectral_centroid)
-    if centroid_diff <= 500:
-        score += 30
-    elif centroid_diff <= 1000:
-        score += 15
+    current_mfcc_mean = current_event.mfcc_mean
+    current_mfcc_std = current_event.mfcc_std
 
-    # 2. 주파수 범위 겹침 비율(IoU) 비교 (25점)
-    if current_event.min_frequency == 0 and current_event.max_frequency == 0:
-        max_score -= 25
-    else:
-        overlap_start = max(saved_features["min_frequency"], current_event.min_frequency)
-        overlap_end = min(saved_features["max_frequency"], current_event.max_frequency)
-        overlap = max(0.0, overlap_end - overlap_start)
+    if not saved_mfcc_mean or not saved_mfcc_std:
+        return 0
 
-        saved_range = saved_features["max_frequency"] - saved_features["min_frequency"]
-        current_range = current_event.max_frequency - current_event.min_frequency
-        union = saved_range + current_range - overlap
+    mean_similarity = cosine_similarity(saved_mfcc_mean, current_mfcc_mean)
+    std_similarity = cosine_similarity(saved_mfcc_std, current_mfcc_std)
 
-        overlap_ratio = overlap / union if union > 0 else 0.0
+    mfcc_score = ((mean_similarity * 0.8) + (std_similarity * 0.2)) * 100
 
-        if overlap_ratio >= 0.6:
-            score += 25
-        elif overlap_ratio >= 0.3:
-            score += 10
+    duration_diff = abs(saved_features.get("duration", 0) - current_event.duration)
+    volume_diff = abs(saved_features.get("volume", 0) - current_event.volume)
 
-    # 3. volume 차이 비교 (25점)
-    volume_diff = abs(saved_features["volume"] - current_event.volume)
-    if volume_diff <= 10:
-        score += 25
-    elif volume_diff <= 20:
-        score += 10
+    penalty = 0
 
-    # 4. duration 비교 (10점)
-    duration_diff = abs(saved_features["duration"] - current_event.duration)
-    if duration_diff <= 1:
-        score += 10
-    elif duration_diff <= 2:
-        score += 5
+    if duration_diff > 4:
+        penalty += 5
 
-    # 5. repeat_count 비교 (10점) — 등록값의 0.5배~3배 범위
-    saved_rc = saved_features.get("repeat_count", 0)
-    rc_lower = max(1, int(saved_rc * 0.5))
-    rc_upper = int(saved_rc * 3) + 2
-    if rc_lower <= current_event.repeat_count <= rc_upper:
-        score += 10
+    if volume_diff > 30:
+        penalty += 5
 
-    return round(score / max_score * 100) if max_score > 0 else 0
+    final_score = mfcc_score - penalty
+    final_score = max(0, min(100, final_score))
+
+    return round(final_score)
 
 
 def get_band_response(priority: str, emoji: str, display_text: str):
-    # 우선순위별로 진동 강도와 화면 색상을 다르게 구성
     priority = priority.upper()
 
     if priority == "HIGH":
         return {
-            "vibration_pattern": "strong",   # 사용자 확인 전까지 지속 진동
+            "vibration_pattern": "strong",
             "display_message": f"{emoji} {display_text}",
-            "display_color": "red"
+            "display_color": "red",
         }
 
     elif priority == "MEDIUM":
         return {
-            "vibration_pattern": "medium",   # 중간 세기 3회 반복
+            "vibration_pattern": "medium",
             "display_message": f"{emoji} {display_text}",
-            "display_color": "yellow"
+            "display_color": "yellow",
         }
 
-    else:  # LOW
+    else:
         return {
-            "vibration_pattern": "short",    # 짧은 진동 1회
+            "vibration_pattern": "short",
             "display_message": f"{emoji} {display_text}",
-            "display_color": "blue"
+            "display_color": "blue",
         }
 
 
@@ -85,12 +81,11 @@ def detect_registered_sound(registered_sounds: list, current_event):
     for saved_sound in registered_sounds:
         score = calculate_similarity(saved_sound["features"], current_event)
 
-        # 70점 이상을 동일 소리로 판단 (실험 기반 임계값)
-        if score >= 70:
+        if score >= 60:
             band_response = get_band_response(
                 saved_sound["priority"],
                 saved_sound["emoji"],
-                saved_sound["display_text"]
+                saved_sound["display_text"],
             )
 
             result = {
@@ -101,7 +96,7 @@ def detect_registered_sound(registered_sounds: list, current_event):
                 "emoji": saved_sound["emoji"],
                 "display_text": saved_sound["display_text"],
                 "similarity": score,
-                "band_response": band_response
+                "band_response": band_response,
             }
 
             detected_results.append(result)
