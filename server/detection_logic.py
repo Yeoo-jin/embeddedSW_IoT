@@ -1,5 +1,7 @@
 import numpy as np
 
+SIMILARITY_THRESHOLD = 60
+
 
 def cosine_similarity(vec1, vec2) -> float:
     v1 = np.array(vec1, dtype=float)
@@ -15,7 +17,9 @@ def cosine_similarity(vec1, vec2) -> float:
         return 0.0
 
     similarity = float(np.dot(v1, v2) / (norm1 * norm2))
-    return max(0.0, similarity)
+
+    # cosine similarity는 -1~1까지 나올 수 있어서 0~1 범위로 제한
+    return max(0.0, min(1.0, similarity))
 
 
 def calculate_similarity(saved_features: dict, current_event):
@@ -31,6 +35,7 @@ def calculate_similarity(saved_features: dict, current_event):
     mean_similarity = cosine_similarity(saved_mfcc_mean, current_mfcc_mean)
     std_similarity = cosine_similarity(saved_mfcc_std, current_mfcc_std)
 
+    # MFCC 평균값을 더 중요하게 보고, 표준편차는 보조로 사용
     mfcc_score = ((mean_similarity * 0.8) + (std_similarity * 0.2)) * 100
 
     duration_diff = abs(saved_features.get("duration", 0) - current_event.duration)
@@ -76,19 +81,28 @@ def get_band_response(priority: str, emoji: str, display_text: str):
 
 
 def detect_registered_sound(registered_sounds: list, current_event):
-    detected_results = []
+    """
+    등록된 여러 음원 중 similarity가 가장 높은 1개만 감지 결과로 반환한다.
+    기준 점수 미만이면 감지 실패 처리한다.
+    """
+
+    best_result = None
+    best_score = 0
 
     for saved_sound in registered_sounds:
         score = calculate_similarity(saved_sound["features"], current_event)
 
-        if score >= 60:
+        print(f"[비교] {saved_sound['sound_name']} similarity = {score}")
+
+        if score > best_score:
             band_response = get_band_response(
                 saved_sound["priority"],
                 saved_sound["emoji"],
                 saved_sound["display_text"],
             )
 
-            result = {
+            best_score = score
+            best_result = {
                 "detected": True,
                 "sound_id": saved_sound["sound_id"],
                 "sound_name": saved_sound["sound_name"],
@@ -99,6 +113,11 @@ def detect_registered_sound(registered_sounds: list, current_event):
                 "band_response": band_response,
             }
 
-            detected_results.append(result)
+    # 가장 높은 점수도 기준치 미만이면 감지 안 된 것으로 처리
+    if best_result is None or best_score < SIMILARITY_THRESHOLD:
+        print(f"[감지 실패] best_score = {best_score}")
+        return []
 
-    return detected_results
+    print(f"[최종 감지] {best_result['sound_name']} similarity = {best_score}")
+
+    return [best_result]
