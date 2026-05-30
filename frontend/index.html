@@ -358,8 +358,7 @@
             <div class="card-title">센서 등록</div>
             <div class="form">
               <label>센서 ID<input id="sensorId" placeholder="sensor-001" /></label>
-              <label>센서 이름<input id="sensorName" placeholder="주방 센서" /></label>
-              <label class="full">위치<input id="sensorLocation" placeholder="주방" /></label>
+              <label>위치<input id="sensorLocation" placeholder="주방" /></label>
               <button class="button full" onclick="addSensor()">센서 추가</button>
             </div>
           </div>
@@ -537,10 +536,21 @@
     }
 
     async function loadDashboard() {
-      renderSensors();
       document.getElementById("currentMode").textContent = mode;
 
-      if (!API_BASE) return;
+      if (!API_BASE) {
+        renderSensors();
+        return;
+      }
+
+      try {
+        const sensorData = await api("/sensors");
+        sensors = sensorData.sensors || [];
+        renderSensors(sensors);
+      } catch (e) {
+        console.warn(e.message);
+        renderSensors();
+      }
 
       try {
         const alertData = await api("/alert");
@@ -577,55 +587,84 @@
       }
 
       document.getElementById("currentMessage").textContent = `${data.display_text || data.sound_name} 감지됨`;
-      document.getElementById("currentLocation").textContent = "감지 위치는 감지 기록 화면에서 확인할 수 있습니다.";
+      document.getElementById("currentLocation").textContent =`${data.location || "위치 미등록"}에서 감지되었습니다.`;
       document.getElementById("currentEmoji").textContent = data.emoji || "🔔";
       document.getElementById("currentPriority").textContent = data.priority;
       document.getElementById("currentPriority").className = `badge ${data.priority}`;
     }
+    async function addSensor() {
+      try {
+        const id = document.getElementById("sensorId").value.trim();
+        const location = document.getElementById("sensorLocation").value.trim();
 
-    function addSensor() {
-      const id = document.getElementById("sensorId").value.trim();
-      const name = document.getElementById("sensorName").value.trim();
-      const location = document.getElementById("sensorLocation").value.trim();
+        if (!id || !location) {
+          alert("센서 ID와 위치를 입력하세요.");
+          return;
+        }
 
-      if (!id || !name || !location) {
-        alert("센서 ID, 이름, 위치를 모두 입력하세요.");
-        return;
+        const result = await api("/sensors", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            sensor_id: id,
+            location: location
+          })
+        });
+
+        console.log("센서 등록 결과:", result);
+
+        if (result.status === "success") {
+          alert("센서가 등록되었습니다.");
+          document.getElementById("sensorId").value = "";
+          document.getElementById("sensorLocation").value = "";
+          await loadDashboard();
+        } else {
+          alert(result.message || "센서 등록 실패");
+        }
+      } catch (e) {
+        console.error("센서 등록 에러:", e);
+        alert(e.message);
       }
-
-      sensors.push({ id, name, location, connected: true });
-      localStorage.setItem("sensors", JSON.stringify(sensors));
-      document.getElementById("sensorId").value = "";
-      document.getElementById("sensorName").value = "";
-      document.getElementById("sensorLocation").value = "";
-      renderSensors();
     }
 
-    function renderSensors() {
+    function renderSensors(list = sensors) {
       const box = document.getElementById("sensorList");
-      if (!sensors.length) {
+
+      if (!list || !list.length) {
         box.innerHTML = `<div class="empty">등록된 센서가 없습니다.</div>`;
         return;
       }
 
-      box.innerHTML = sensors.map((s, idx) => `
+      box.innerHTML = list.map((s) => `
         <div class="sensor-item">
           <div>
-            <b>${s.name}</b><br>
-            <small>${s.id} · ${s.location}</small>
+            <b>${s.location || "위치 미설정"}</b><br>
+            <small>${s.sensor_id || s.id}</small><br>
+            <small>상태: ${s.connection_status || "registered"}</small>
           </div>
           <div>
-            <span class="status-dot"></span>연결됨
-            <button class="button danger" onclick="deleteSensor(${idx})">삭제</button>
+            <span class="status-dot"></span>${s.connection_status === "online" ? "연결됨" : "등록됨"}
+            <button class="button danger" onclick="deleteSensor('${s.sensor_id || s.id}')">삭제</button>
           </div>
         </div>
       `).join("");
     }
 
-    function deleteSensor(index) {
-      sensors.splice(index, 1);
-      localStorage.setItem("sensors", JSON.stringify(sensors));
-      renderSensors();
+    async function deleteSensor(sensorId) {
+      try {
+        if (!confirm(`${sensorId} 센서를 삭제할까요?`)) return;
+
+        const result = await api(`/sensors/${sensorId}`, {
+          method: "DELETE"
+        });
+
+        alert(result.message || "삭제 완료");
+        await loadDashboard();
+      } catch (e) {
+        alert(e.message);
+      }
     }
 
     async function registerSound() {
