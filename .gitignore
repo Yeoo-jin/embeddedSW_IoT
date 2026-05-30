@@ -1,3 +1,10 @@
+# 실행 파일 / 터널링 도구
+*.exe
+server/zrok2.exe
+
+# 로컬 DB
+server/*.db
+
+# Python cache
 __pycache__/
 *.pyc
-*.pyo
