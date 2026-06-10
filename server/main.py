@@ -218,15 +218,8 @@ async def register_sound_file(
     sound_name: str = Form(...),
     priority: Priority = Form(...),
     file: UploadFile = File(...),
-    emoji: str = Form(default="🔔"),
     display_text: str = Form(default="Alert"),
 ):
-    if len(emoji) != 1:
-        return {
-            "status": "fail",
-            "message": "emoji must be exactly 1 character",
-        }
-
     if len(display_text) > 20:
         return {
             "status": "fail",
@@ -247,7 +240,6 @@ async def register_sound_file(
     sound_id = save_registered_sound(
         sound_name=sound_name,
         priority=priority.value,
-        emoji=emoji,
         display_text=display_text,
         filename=file.filename,
         content_type=file.content_type,
@@ -260,7 +252,6 @@ async def register_sound_file(
         "sound_id": sound_id,
         "sound_name": sound_name,
         "priority": priority.value,
-        "emoji": emoji,
         "display_text": display_text,
         "file_info": {
             "filename": file.filename,
@@ -281,17 +272,21 @@ async def register_sound_file(
 
 @app.post("/event")
 def create_event(event: Event):
+    global current_alert
+
     now = datetime.now()
     now_str = now.strftime("%Y-%m-%d %H:%M:%S")
 
+    # 1. sensor_id로 마이크 센서 위치 가져오기
     sensor = get_sensor_by_id(event.sensor_id)
 
     if sensor:
         location = sensor["location"]
         update_sensor_status(event.sensor_id, "online", now_str)
     else:
-        location = event.location or "위치 미등록"
+        location = event.location or "UNKNOWN"
 
+    # 2. 등록된 소리와 현재 이벤트 비교
     detected_results = detect_registered_sound(registered_sounds, event)
 
     saved_event = {
@@ -308,6 +303,7 @@ def create_event(event: Event):
 
     events.append(saved_event)
 
+    # 3. 감지 실패
     if not detected_results:
         return {
             "detected": False,
@@ -321,6 +317,7 @@ def create_event(event: Event):
     applied_alert = None
     pending_added = []
 
+    # 4. 감지 성공
     for result in detected_results:
         sound_id = result["sound_id"]
 
@@ -331,7 +328,7 @@ def create_event(event: Event):
             )
             continue
 
-        # 감지 기록은 overwrite 여부와 상관없이 무조건 저장
+        # 감지 기록 저장
         save_alert(
             sound_id=sound_id,
             sound_name=result["sound_name"],
@@ -344,16 +341,19 @@ def create_event(event: Event):
 
         alert_history[sound_id] = now
 
+        # 5. 여기서 센서 location을 band_response에 붙임
+        band_response = result["band_response"].copy()
+        band_response["display_location"] = location
+
         new_alert = {
             "sound_id": sound_id,
             "sound_name": result["sound_name"],
             "sensor_id": event.sensor_id,
             "location": location,
             "priority": result["priority"],
-            "emoji": result["emoji"],
             "display_text": result["display_text"],
             "similarity": result["similarity"],
-            "band_response": result["band_response"],
+            "band_response": band_response,
             "detected_at": now_str,
         }
 
@@ -391,7 +391,6 @@ def get_alert():
             "sensor_id": current_alert.get("sensor_id"),
             "location": current_alert.get("location"),
             "priority": current_alert["priority"],
-            "emoji": current_alert["emoji"],
             "display_text": current_alert["display_text"],
             "similarity": current_alert.get("similarity"),
             "detected_at": current_alert.get("detected_at"),
@@ -406,40 +405,11 @@ def get_alert():
         "sensor_id": None,
         "location": None,
         "priority": None,
-        "emoji": None,
         "display_text": None,
         "similarity": None,
         "detected_at": None,
         "band_response": None,
         "pending_count": len(pending_alerts),
-    }
-
-
-@app.post("/test-alert")
-def test_alert():
-    global current_alert
-
-    current_alert = {
-        "sound_id": 0,
-        "sound_name": "test-alert",
-        "sensor_id": "test-sensor",
-        "location": "테스트 위치",
-        "priority": "HIGH",
-        "emoji": "🔥",
-        "display_text": "Fire Alert",
-        "similarity": 100,
-        "detected_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "band_response": {
-            "vibration_pattern": "strong",
-            "display_message": "🔥 Fire Alert",
-            "display_color": "red",
-        },
-    }
-
-    return {
-        "status": "success",
-        "message": "test-success",
-        "alert": current_alert,
     }
 
 

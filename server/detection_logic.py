@@ -55,27 +55,30 @@ def calculate_similarity(saved_features: dict, current_event):
     return round(final_score)
 
 
-def get_band_response(priority: str, emoji: str, display_text: str):
+def get_band_response(priority: str, display_text: str):
     priority = priority.upper()
 
     if priority == "HIGH":
         return {
             "vibration_pattern": "strong",
-            "display_message": f"{emoji} {display_text}",
+            "display_message": display_text,
+            "display_priority": priority,
             "display_color": "red",
         }
 
     elif priority == "MEDIUM":
         return {
             "vibration_pattern": "medium",
-            "display_message": f"{emoji} {display_text}",
+            "display_message": display_text,
+            "display_priority": priority,
             "display_color": "yellow",
         }
 
     else:
         return {
             "vibration_pattern": "short",
-            "display_message": f"{emoji} {display_text}",
+            "display_message": display_text,
+            "display_priority": priority,
             "display_color": "blue",
         }
 
@@ -97,7 +100,6 @@ def detect_registered_sound(registered_sounds: list, current_event):
         if score > best_score:
             band_response = get_band_response(
                 saved_sound["priority"],
-                saved_sound["emoji"],
                 saved_sound["display_text"],
             )
 
@@ -107,7 +109,6 @@ def detect_registered_sound(registered_sounds: list, current_event):
                 "sound_id": saved_sound["sound_id"],
                 "sound_name": saved_sound["sound_name"],
                 "priority": saved_sound["priority"],
-                "emoji": saved_sound["emoji"],
                 "display_text": saved_sound["display_text"],
                 "similarity": score,
                 "band_response": band_response,
