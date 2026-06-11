@@ -20,6 +20,8 @@ from database import (
     get_sensor_by_id,
     update_sensor_status,
     delete_sensor,
+    load_band_settings,
+    save_band_settings,
 )
 
 app = FastAPI()
@@ -38,6 +40,12 @@ events = []  # 수신된 이벤트 이력, 인메모리 확인용
 current_alert = None  # 현재 화면/밴드에 표시 중인 알림
 pending_alerts = []  # 현재 알림보다 낮아서 대기 중인 알림 목록
 alert_history = {}  # sound_id별 마지막 알림 시각
+band_settings = {
+    "mode": "일반",
+    "HIGH": 0,
+    "MEDIUM": 3,
+    "LOW": 1,
+}
 
 # 테스트할 때는 3초 추천, 시연 때 30~60초로 올려도 됨
 DUPLICATE_COOLDOWN_SECONDS = 0
@@ -51,10 +59,11 @@ PRIORITY_LEVEL = {
 
 @app.on_event("startup")
 def startup():
-    global registered_sounds, alert_history
+    global registered_sounds, alert_history, band_settings
 
     init_db()
     registered_sounds = load_registered_sounds()
+    band_settings = load_band_settings()
 
     for sound_id, last_at_str in load_last_alert_times().items():
         try:
@@ -83,6 +92,56 @@ class Event(BaseModel):
 class SensorRequest(BaseModel):
     sensor_id: str
     location: str
+
+
+class BandSettingsRequest(BaseModel):
+    mode: str = "일반"
+    high_count: int = 0
+    medium_count: int = 3
+    low_count: int = 1
+
+
+def _limit_vibration_count(value: int) -> int:
+    """
+    -1 = 진동 없음
+     0 = 계속 진동
+     1~10 = 횟수 진동
+    """
+    if value < -1:
+        return -1
+    if value > 10:
+        return 10
+    return value
+
+
+def _make_band_settings_by_mode(
+    mode: str, high_count: int, medium_count: int, low_count: int
+):
+    """
+    프론트 값이 꼬여도 서버에서 모드 정책을 최종 강제함.
+    """
+    if mode == "외출":
+        return {
+            "mode": mode,
+            "HIGH": -1,
+            "MEDIUM": -1,
+            "LOW": -1,
+        }
+
+    if mode == "수면":
+        return {
+            "mode": mode,
+            "HIGH": 0,
+            "MEDIUM": -1,
+            "LOW": -1,
+        }
+
+    return {
+        "mode": "일반",
+        "HIGH": _limit_vibration_count(high_count),
+        "MEDIUM": _limit_vibration_count(medium_count),
+        "LOW": _limit_vibration_count(low_count),
+    }
 
 
 def _is_duplicate(sound_id: int) -> bool:
@@ -154,6 +213,45 @@ def health_check():
     return {
         "status": "ok",
         "message": "server is running",
+    }
+
+
+@app.get("/band-settings")
+def get_band_settings():
+    return {
+        "status": "success",
+        "settings": band_settings,
+    }
+
+
+@app.post("/band-settings")
+def update_band_settings(settings: BandSettingsRequest):
+    global band_settings, current_alert, pending_alerts
+
+    band_settings = _make_band_settings_by_mode(
+        mode=settings.mode,
+        high_count=settings.high_count,
+        medium_count=settings.medium_count,
+        low_count=settings.low_count,
+    )
+
+    # 현재 떠 있는 알림에도 즉시 반영
+    if current_alert:
+        priority = current_alert["priority"]
+        current_alert["band_response"]["vibration_count"] = band_settings.get(
+            priority, 1
+        )
+        current_alert["band_response"]["mode"] = band_settings["mode"]
+
+    # 대기 알림에도 즉시 반영
+    for alert in pending_alerts:
+        priority = alert["priority"]
+        alert["band_response"]["vibration_count"] = band_settings.get(priority, 1)
+        alert["band_response"]["mode"] = band_settings["mode"]
+
+    return {
+        "status": "success",
+        "settings": band_settings,
     }
 
 
@@ -344,6 +442,8 @@ def create_event(event: Event):
         # 5. 여기서 센서 location을 band_response에 붙임
         band_response = result["band_response"].copy()
         band_response["display_location"] = location
+        band_response["vibration_count"] = band_settings.get(result["priority"], 1)
+        band_response["mode"] = band_settings.get("mode", "일반")
 
         new_alert = {
             "sound_id": sound_id,
