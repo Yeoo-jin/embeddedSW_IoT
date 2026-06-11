@@ -57,6 +57,13 @@ def init_db():
             )
         """)
 
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS band_settings (
+                key   TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            )
+        """)
+
 
 def save_registered_sound(
     sound_name,
@@ -234,3 +241,39 @@ def delete_sensor(sensor_id: str) -> bool:
             (sensor_id,),
         )
         return cursor.rowcount > 0
+
+
+DEFAULT_BAND_SETTINGS = {
+    "HIGH": 0,  # 0 = 계속 진동
+    "MEDIUM": 3,
+    "LOW": 1,
+}
+
+
+def load_band_settings() -> dict:
+    with _get_conn() as conn:
+        rows = conn.execute("SELECT key, value FROM band_settings").fetchall()
+
+    settings = DEFAULT_BAND_SETTINGS.copy()
+
+    for row in rows:
+        key = row["key"]
+        try:
+            settings[key] = int(row["value"])
+        except Exception:
+            pass
+
+    return settings
+
+
+def save_band_settings(settings: dict):
+    with _get_conn() as conn:
+        for key, value in settings.items():
+            conn.execute(
+                """
+                INSERT INTO band_settings (key, value)
+                VALUES (?, ?)
+                ON CONFLICT(key) DO UPDATE SET value = excluded.value
+                """,
+                (key, str(value)),
+            )
