@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>사용자 알림 대시보드</title>
+  <style>
+    :root {
+      --bg: #f4fbef;
+      --card: #ffffff;
+      --main: #9ad66d;
+      --main-dark: #5f9f3f;
+      --sub: #dff4d2;
+      --text: #24311f;
+      --muted: #6b7a64;
+      --danger: #ff6b6b;
+      --warning: #ffb84d;
+      --low: #79b8ff;
+      --line: #d7e9cd;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Pretendard", "Noto Sans KR", Arial, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #f4fbef 0%, #e8f8dc 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: rgba(255, 255, 255, 0.8);
+      border-right: 1px solid var(--line);
+      padding: 28px 20px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      backdrop-filter: blur(12px);
+    }
+
+    .logo {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      color: var(--main-dark);
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 28px;
+    }
+
+    .nav button {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      padding: 14px 14px;
+      border-radius: 16px;
+      text-align: left;
+      cursor: pointer;
+      font-size: 15px;
+      color: var(--text);
+      margin-bottom: 8px;
+      transition: 0.2s;
+    }
+
+    .nav button.active,
+    .nav button:hover {
+      background: var(--sub);
+      color: var(--main-dark);
+      font-weight: 700;
+    }
+
+    .content {
+      padding: 30px;
+      overflow: auto;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .topbar h1 {
+      font-size: 28px;
+    }
+
+    .server-box {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: var(--card);
+      padding: 10px 12px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+    }
+
+    .server-box input {
+      width: 280px;
+      border: 0;
+      outline: 0;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 18px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 22px;
+      box-shadow: 0 12px 30px rgba(77, 130, 52, 0.08);
+    }
+
+    .span-12 { grid-column: span 12; }
+    .span-8 { grid-column: span 8; }
+    .span-6 { grid-column: span 6; }
+    .span-4 { grid-column: span 4; }
+
+    .card-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+
+    .current-alert {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+      background: linear-gradient(135deg, #e7ffd8, #ffffff);
+    }
+
+    .alert-emoji {
+      font-size: 58px;
+      width: 92px;
+      height: 92px;
+      border-radius: 28px;
+      display: grid;
+      place-items: center;
+      background: var(--sub);
+    }
+
+    .alert-main h2 {
+      font-size: 30px;
+      margin-bottom: 8px;
+    }
+
+    .alert-main p {
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .mode-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--sub);
+      color: var(--main-dark);
+      white-space: nowrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      margin-top: 10px;
+    }
+
+    .HIGH { background: #ffe1e1; color: #c92a2a; }
+    .MEDIUM { background: #fff0cc; color: #b86b00; }
+    .LOW { background: #dceeff; color: #236aa5; }
+
+    .button {
+      border: 0;
+      border-radius: 14px;
+      padding: 11px 15px;
+      cursor: pointer;
+      font-weight: 800;
+      background: var(--main);
+      color: white;
+      transition: 0.2s;
+    }
+
+    .button:hover { background: var(--main-dark); }
+    .button.sub { background: var(--sub); color: var(--main-dark); }
+    .button.danger { background: #ff8787; }
+
+    .form {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .form label {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .form input,
+    .form select {
+      width: 100%;
+      margin-top: 6px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      outline: none;
+      background: white;
+    }
+
+    .form select:disabled {
+      background: #f1f1f1;
+      color: #777;
+      cursor: not-allowed;
+    }
+
+    .form .full { grid-column: span 2; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 18px;
+    }
+
+    th, td {
+      padding: 13px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      font-size: 14px;
+    }
+
+    th {
+      color: var(--main-dark);
+      background: #f2faec;
+      font-size: 13px;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    .sensor-list,
+    .mode-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .sensor-item,
+    .mode-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fbfff8;
+    }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .empty {
+      color: var(--muted);
+      padding: 18px 0;
+      text-align: center;
+    }
+
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { height: auto; position: static; }
+      .span-8, .span-6, .span-4 { grid-column: span 12; }
+      .topbar { flex-direction: column; align-items: stretch; }
+      .server-box input { width: 100%; }
+      .form { grid-template-columns: 1fr; }
+      .form .full { grid-column: span 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="logo">HearCare</div>
+      <div class="subtitle">사용자 알림 대시보드</div>
+      <nav class="nav">
+        <button class="active" data-section="main">🏠 메인 화면</button>
+        <button data-section="sensors">📡 센서 관리</button>
+        <button data-section="sounds">🎵 등록 음원</button>
+        <button data-section="history">📋 감지 기록</button>
+        <button data-section="settings">⚙️ 설정</button>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <div class="topbar">
+        <h1 id="pageTitle">메인 화면</h1>
+        <div class="server-box">
+          <span>서버</span>
+          <input id="serverUrl" placeholder="ngrok 주소 입력 예: https://xxxx.ngrok-free.dev" value="" />
+          <button class="button sub" onclick="saveServerUrl()">저장</button>
+        </div>
+      </div>
+
+      <section id="main" class="section active">
+        <div class="grid">
+          <div class="card current-alert span-8">
+            <div class="alert-main">
+              <div class="card-title">현재 알림</div>
+              <h2 id="currentMessage">감지된 알림 없음</h2>
+              <p id="currentLocation">센서에서 알림이 감지되면 여기에 표시됩니다.</p>
+              <span id="currentPriority" class="badge LOW">READY</span>
+            </div>
+            <div id="currentEmoji" class="alert-emoji">🌿</div>
+          </div>
+
+          <div class="card span-4">
+            <div class="card-title">빠른 동작</div>
+            <button class="button" onclick="loadDashboard()">새로고침</button>
+            <button class="button sub" onclick="clearAlert()">현재 알림 확인 완료</button>
+          </div>
+
+          <div class="card span-4">
+            <div class="card-title">등록 음원 수</div>
+            <h2 id="soundCount">0개</h2>
+          </div>
+
+          <div class="card span-4">
+            <div class="card-title">감지 기록 수</div>
+            <h2 id="historyCount">0건</h2>
+          </div>
+
+          <div class="card span-4">
+            <div class="card-title">현재 모드</div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <h2 id="currentMode">일반</h2>
+              <span id="modeBadge" class="mode-badge">사용자 설정</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="sensors" class="section">
+        <div class="grid">
+          <div class="card span-6">
+            <div class="card-title">센서 등록</div>
+            <div class="form">
+              <label>센서 ID<input id="sensorId" placeholder="sensor-001" /></label>
+              <label>위치<input id="sensorLocation" placeholder="주방" /></label>
+              <button class="button full" onclick="addSensor()">센서 추가</button>
+            </div>
+          </div>
+
+          <div class="card span-6">
+            <div class="card-title">등록된 센서 위치</div>
+            <p style="font-size: 13px; color: var(--muted); margin-bottom: 12px;">
+              센서 ID와 설치 위치를 매핑하여, 감지 이벤트 발생 시 위치 정보를 함께 표시합니다.
+            </p>
+            <div id="sensorList" class="sensor-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="sounds" class="section">
+        <div class="grid">
+          <div class="card span-4">
+            <div class="card-title">알림음 등록</div>
+            <div class="form">
+              <label class="full">이름<input id="soundName" placeholder="fire" /></label>
+              <label>위험도
+                <select id="priority">
+                  <option value="HIGH">HIGH</option>
+                  <option value="MEDIUM">MEDIUM</option>
+                  <option value="LOW">LOW</option>
+                </select>
+              </label>
+              <label class="full">표시 문구<input id="displayText" placeholder="FIRE" /></label>
+              <label class="full">음원 파일<input id="soundFile" type="file" accept="audio/*" /></label>
+              <button class="button full" onclick="registerSound()">등록</button>
+            </div>
+          </div>
+
+          <div class="card span-8">
+            <div class="card-title">등록된 알림음 목록</div>
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>이름</th>
+                  <th>위험도</th>
+                  <th>표시 문구</th>
+                  <th>삭제</th>
+                </tr>
+              </thead>
+              <tbody id="soundTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="history" class="section">
+        <div class="card span-12">
+          <div class="card-title">감지 기록</div>
+          <table>
+            <thead>
+              <tr>
+                <th>시간</th>
+                <th>감지 위치</th>
+                <th>감지된 소리</th>
+                <th>위험도</th>
+                <th>유사도</th>
+              </tr>
+            </thead>
+            <tbody id="historyTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="settings" class="section">
+        <div class="grid">
+          <div class="card span-6">
+            <div class="card-title">위험도별 진동 / 색상</div>
+            <p id="settingModeNotice" style="color: var(--muted); font-size: 13px; margin-bottom: 12px;">
+              일반 모드에서는 사용자가 위험도별 진동 방식을 직접 설정할 수 있습니다.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>위험도</th>
+                  <th>진동</th>
+                  <th>색상</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="badge HIGH">HIGH</span></td>
+                  <td><select id="vibrationHIGH" onchange="saveAlertSetting('HIGH')"></select></td>
+                  <td><input id="colorHIGH" type="color" value="#ff6b6b" onchange="saveAlertSetting('HIGH')" /></td>
+                </tr>
+                <tr>
+                  <td><span class="badge MEDIUM">MEDIUM</span></td>
+                  <td><select id="vibrationMEDIUM" onchange="saveAlertSetting('MEDIUM')"></select></td>
+                  <td><input id="colorMEDIUM" type="color" value="#ffb84d" onchange="saveAlertSetting('MEDIUM')" /></td>
+                </tr>
+                <tr>
+                  <td><span class="badge LOW">LOW</span></td>
+                  <td><select id="vibrationLOW" onchange="saveAlertSetting('LOW')"></select></td>
+                  <td><input id="colorLOW" type="color" value="#79b8ff" onchange="saveAlertSetting('LOW')" /></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card span-6">
+            <div class="card-title">알림 모드</div>
+            <div class="mode-list">
+              <div class="mode-item">
+                <div><b>일반</b><br><small>사용자 설정 기반 알림</small></div>
+                <button class="button sub" onclick="setMode('일반')">선택</button>
+              </div>
+              <div class="mode-item">
+                <div><b>외출</b><br><small>웹/앱으로만 알림</small></div>
+                <button class="button sub" onclick="setMode('외출')">선택</button>
+              </div>
+              <div class="mode-item">
+                <div><b>수면</b><br><small>위험도 HIGH만 반복 알림</small></div>
+                <button class="button sub" onclick="setMode('수면')">선택</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    let API_BASE = localStorage.getItem("API_BASE") || "";
+    let sensors = JSON.parse(localStorage.getItem("sensors") || "[]");
+    let mode = localStorage.getItem("mode") || "일반";
+
+    let normalAlertSettings = JSON.parse(localStorage.getItem("normalAlertSettings") || JSON.stringify({
+      HIGH: { vibration: "계속", color: "#ff6b6b" },
+      MEDIUM: { vibration: "10회", color: "#ffb84d" },
+      LOW: { vibration: "1회", color: "#79b8ff" }
+    }));
+
+    let alertSettings = JSON.parse(localStorage.getItem("alertSettings") || JSON.stringify(normalAlertSettings));
+    let lastSyncedAlertSettings = "";
+
+    document.getElementById("serverUrl").value = API_BASE;
+
+    const sectionTitles = {
+      main: "메인 화면",
+      sensors: "센서 관리",
+      sounds: "등록 음원",
+      history: "감지 기록",
+      settings: "설정"
+    };
+
+    document.querySelectorAll(".nav button").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll(".nav button").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".section").forEach((s) => s.classList.remove("active"));
+        button.classList.add("active");
+        document.getElementById(button.dataset.section).classList.add("active");
+        document.getElementById("pageTitle").textContent = sectionTitles[button.dataset.section];
+        loadDashboard();
+      });
+    });
+
+    function saveServerUrl() {
+      API_BASE = document.getElementById("serverUrl").value.trim().replace(/\/$/, "");
+      localStorage.setItem("API_BASE", API_BASE);
+      alert("서버 주소가 저장되었습니다.");
+      loadDashboard();
+    }
+
+    async function api(path, options = {}) {
+      if (!API_BASE) {
+        throw new Error("서버 주소를 먼저 입력하세요.");
+      }
+
+      const res = await fetch(`${API_BASE}${path}`, {
+        ...options,
+        headers: {
+          "ngrok-skip-browser-warning": "true",
+          ...(options.headers || {})
+        }
+      });
+
+      return res.json();
+    }
+
+    function vibrationTextToCount(text) {
+      if (text === "없음") return -1;
+      if (text === "계속") return 0;
+      return Number(text.replace("회", ""));
+    }
+
+    function getAlertSettingsPayload() {
+      return {
+        mode: mode,
+        high_count: vibrationTextToCount(alertSettings.HIGH?.vibration || "계속"),
+        medium_count: vibrationTextToCount(alertSettings.MEDIUM?.vibration || "3회"),
+        low_count: vibrationTextToCount(alertSettings.LOW?.vibration || "1회")
+      };
+    }
+
+    async function syncAlertSettingsToServer(force = false) {
+      if (!API_BASE) return;
+
+      const payload = getAlertSettingsPayload();
+      const serialized = JSON.stringify(payload);
+
+      if (!force && serialized === lastSyncedAlertSettings) return;
+
+      try {
+        const result = await api("/band-settings", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: serialized
+        });
+
+        console.log("band settings synced:", result);
+        lastSyncedAlertSettings = serialized;
+      } catch (e) {
+        console.error("band settings sync failed:", e);
+        alert("밴드 설정을 서버에 저장하지 못했습니다. 서버 주소나 /band-settings API를 확인하세요.");
+      }
+    }
+
+    async function loadDashboard() {
+      applyModePolicy();
+
+      if (!API_BASE) {
+        renderSensors();
+        return;
+      }
+
+      await syncAlertSettingsToServer();
+
+      try {
+        const sensorData = await api("/sensors");
+        sensors = sensorData.sensors || [];
+        renderSensors(sensors);
+      } catch (e) {
+        console.warn(e.message);
+        renderSensors();
+      }
+
+      try {
+        const alertData = await api("/alert");
+        renderCurrentAlert(alertData);
+      } catch (e) {
+        console.warn(e.message);
+      }
+
+      try {
+        const sounds = await api("/registered-sounds");
+        renderSounds(sounds.registered_sounds || []);
+        document.getElementById("soundCount").textContent = `${sounds.count || 0}개`;
+      } catch (e) {
+        console.warn(e.message);
+      }
+
+      try {
+        const history = await api("/alert-history");
+        renderHistory(history.alert_history || []);
+        document.getElementById("historyCount").textContent = `${history.count || 0}건`;
+      } catch (e) {
+        console.warn(e.message);
+      }
+    }
+
+    function renderCurrentAlert(data) {
+      if (!data || !data.has_alert) {
+        document.getElementById("currentMessage").textContent = "감지된 알림 없음";
+        document.getElementById("currentLocation").textContent = "센서에서 알림이 감지되면 여기에 표시됩니다.";
+        document.getElementById("currentEmoji").textContent = "🌿";
+        document.getElementById("currentPriority").textContent = "READY";
+        document.getElementById("currentPriority").className = "badge LOW";
+        return;
+      }
+
+      document.getElementById("currentMessage").textContent = `${data.display_text || data.sound_name} 감지됨`;
+      document.getElementById("currentLocation").textContent = `${data.location || "위치 미등록"}에서 감지되었습니다.`;
+      document.getElementById("currentPriority").textContent = data.priority;
+      document.getElementById("currentPriority").className = `badge ${data.priority}`;
+    }
+
+    async function addSensor() {
+      try {
+        const id = document.getElementById("sensorId").value.trim();
+        const location = document.getElementById("sensorLocation").value.trim();
+
+        if (!id || !location) {
+          alert("센서 ID와 위치를 입력하세요.");
+          return;
+        }
+
+        const result = await api("/sensors", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            sensor_id: id,
+            location: location
+          })
+        });
+
+        if (result.status === "success") {
+          alert("센서가 등록되었습니다.");
+          document.getElementById("sensorId").value = "";
+          document.getElementById("sensorLocation").value = "";
+          await loadDashboard();
+        } else {
+          alert(result.message || "센서 등록 실패");
+        }
+      } catch (e) {
+        console.error("센서 등록 에러:", e);
+        alert(e.message);
+      }
+    }
+
+    function renderSensors(list = sensors) {
+      const box = document.getElementById("sensorList");
+
+      if (!list || !list.length) {
+        box.innerHTML = `<div class="empty">등록된 센서가 없습니다.</div>`;
+        return;
+      }
+
+      box.innerHTML = list.map((s) => `
+        <div class="sensor-item">
+          <div>
+            <b>${s.location || "위치 미설정"}</b><br>
+            <small>센서 ID: ${s.sensor_id || s.id}</small><br>
+            <small>등록/수정 시각: ${s.updated_at || "-"}</small>
+          </div>
+          <div>
+            <button class="button danger" onclick="deleteSensor('${s.sensor_id || s.id}')">삭제</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function deleteSensor(sensorId) {
+      try {
+        if (!confirm(`${sensorId} 센서를 삭제할까요?`)) return;
+
+        const result = await api(`/sensors/${sensorId}`, {
+          method: "DELETE"
+        });
+
+        alert(result.message || "삭제 완료");
+        await loadDashboard();
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function registerSound() {
+      try {
+        const file = document.getElementById("soundFile").files[0];
+
+        if (!file) {
+          alert("음원 파일을 선택하세요.");
+          return;
+        }
+
+        const formData = new FormData();
+        formData.append("sound_name", document.getElementById("soundName").value.trim());
+        formData.append("priority", document.getElementById("priority").value);
+        formData.append("display_text", document.getElementById("displayText").value.trim() || "Alert");
+        formData.append("file", file);
+
+        const result = await api("/register-sound-file", {
+          method: "POST",
+          body: formData
+        });
+
+        if (result.status === "success") {
+          alert("등록되었습니다.");
+          loadDashboard();
+        } else {
+          alert(result.message || "등록 실패");
+        }
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    function renderSounds(list) {
+      const tbody = document.getElementById("soundTable");
+
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="empty">등록된 알림음이 없습니다.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map((s) => `
+        <tr>
+          <td>${s.sound_id}</td>
+          <td>${s.sound_name}</td>
+          <td><span class="badge ${s.priority}">${s.priority}</span></td>
+          <td>${s.display_text}</td>
+          <td><button class="button danger" onclick="deleteSound(${s.sound_id})">삭제</button></td>
+        </tr>
+      `).join("");
+    }
+
+    async function deleteSound(soundId) {
+      if (!confirm("이 알림음을 삭제할까요?")) return;
+
+      const result = await api(`/registered-sounds/${soundId}`, {
+        method: "DELETE"
+      });
+
+      alert(result.message || "삭제 완료");
+      loadDashboard();
+    }
+
+    function renderHistory(list) {
+      const tbody = document.getElementById("historyTable");
+
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="empty">감지 기록이 없습니다.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.slice().sort((a, b) => {
+        const timeA = new Date(a.detected_at || a.created_at || 0).getTime();
+        const timeB = new Date(b.detected_at || b.created_at || 0).getTime();
+        return timeB - timeA;
+      }).map((h) => `
+        <tr>
+          <td>${h.detected_at || h.created_at || "-"}</td>
+          <td>${h.location || "-"}</td>
+          <td>${h.sound_name || "-"}</td>
+          <td><span class="badge ${h.priority}">${h.priority || "-"}</span></td>
+          <td>${typeof h.similarity === "number" ? h.similarity.toFixed(1) : (h.similarity || "-")}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function clearAlert() {
+      try {
+        const result = await api("/clear-alert", {
+          method: "POST"
+        });
+
+        alert(result.message || "현재 알림을 확인 완료했습니다.");
+        loadDashboard();
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    function getModeBadgeText() {
+      if (mode === "외출") {
+        return "웹/앱으로만 알림";
+      }
+
+      if (mode === "수면") {
+        return "위험도 HIGH만 반복 알림";
+      }
+
+      return "사용자 설정";
+    }
+
+    function updateModeDisplay() {
+      document.getElementById("currentMode").textContent = mode;
+
+      const modeBadge = document.getElementById("modeBadge");
+
+      if (modeBadge) {
+        modeBadge.textContent = getModeBadgeText();
+      }
+    }
+
+    async function setMode(nextMode) {
+      mode = nextMode;
+      localStorage.setItem("mode", mode);
+
+      applyModePolicy();
+      updateModeDisplay();
+      await syncAlertSettingsToServer(true);
+
+      alert(`${mode} 모드로 변경되었습니다.`);
+    }
+
+    function applyModePolicy() {
+      updateModeDisplay();
+
+      const settingNotice = document.getElementById("settingModeNotice");
+
+      const highSelect = document.getElementById("vibrationHIGH");
+      const mediumSelect = document.getElementById("vibrationMEDIUM");
+      const lowSelect = document.getElementById("vibrationLOW");
+
+      if (!highSelect || !mediumSelect || !lowSelect) return;
+
+      if (mode === "외출") {
+        highSelect.value = "없음";
+        mediumSelect.value = "없음";
+        lowSelect.value = "없음";
+
+        highSelect.disabled = true;
+        mediumSelect.disabled = true;
+        lowSelect.disabled = true;
+
+        if (settingNotice) {
+          settingNotice.textContent = "외출 모드에서는 모든 위험도 알림이 진동 없이 웹/앱으로만 전송됩니다.";
+        }
+
+        alertSettings = {
+          HIGH: { ...normalAlertSettings.HIGH, vibration: "없음" },
+          MEDIUM: { ...normalAlertSettings.MEDIUM, vibration: "없음" },
+          LOW: { ...normalAlertSettings.LOW, vibration: "없음" }
+        };
+      }
+
+      else if (mode === "수면") {
+        highSelect.value = "계속";
+        mediumSelect.value = "없음";
+        lowSelect.value = "없음";
+
+        highSelect.disabled = true;
+        mediumSelect.disabled = true;
+        lowSelect.disabled = true;
+
+        if (settingNotice) {
+          settingNotice.textContent = "수면 모드에서는 위험도 HIGH만 반복 알림이 적용되고, MEDIUM/LOW는 진동하지 않습니다.";
+        }
+
+        alertSettings = {
+          HIGH: { ...normalAlertSettings.HIGH, vibration: "계속" },
+          MEDIUM: { ...normalAlertSettings.MEDIUM, vibration: "없음" },
+          LOW: { ...normalAlertSettings.LOW, vibration: "없음" }
+        };
+      }
+
+      else {
+        highSelect.disabled = false;
+        mediumSelect.disabled = false;
+        lowSelect.disabled = false;
+
+        if (settingNotice) {
+          settingNotice.textContent = "일반 모드에서는 사용자가 위험도별 진동 방식을 직접 설정할 수 있습니다.";
+        }
+
+        alertSettings = JSON.parse(JSON.stringify(normalAlertSettings));
+
+        highSelect.value = alertSettings.HIGH?.vibration || "계속";
+        mediumSelect.value = alertSettings.MEDIUM?.vibration || "10회";
+        lowSelect.value = alertSettings.LOW?.vibration || "1회";
+      }
+
+      localStorage.setItem("alertSettings", JSON.stringify(alertSettings));
+    }
+
+    function initAlertSettingControls() {
+      const vibrationOptions = ["없음", "계속", "10회", "9회", "8회", "7회", "6회", "5회", "4회", "3회", "2회", "1회"];
+
+      ["HIGH", "MEDIUM", "LOW"].forEach((level) => {
+        const vibrationSelect = document.getElementById(`vibration${level}`);
+        const colorInput = document.getElementById(`color${level}`);
+
+        if (!vibrationSelect || !colorInput) return;
+
+        vibrationSelect.innerHTML = vibrationOptions
+          .map((option) => `<option value="${option}">${option}</option>`)
+          .join("");
+
+        vibrationSelect.value = normalAlertSettings[level]?.vibration || "1회";
+        colorInput.value = normalAlertSettings[level]?.color || "#9ad66d";
+      });
+    }
+
+    function saveAlertSetting(level) {
+      if (mode !== "일반") {
+        alert("외출/수면 모드에서는 진동 설정이 자동 적용되어 수정할 수 없습니다.");
+        applyModePolicy();
+        return;
+      }
+
+      normalAlertSettings[level] = {
+        vibration: document.getElementById(`vibration${level}`).value,
+        color: document.getElementById(`color${level}`).value
+      };
+
+      alertSettings = JSON.parse(JSON.stringify(normalAlertSettings));
+
+      localStorage.setItem("normalAlertSettings", JSON.stringify(normalAlertSettings));
+      localStorage.setItem("alertSettings", JSON.stringify(alertSettings));
+      syncAlertSettingsToServer(true);
+    }
+
+    initAlertSettingControls();
+    applyModePolicy();
+    loadDashboard();
+    setInterval(loadDashboard, 5000);
+  </script>
+</body>
+</html>
