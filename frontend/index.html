@@ -566,7 +566,10 @@
         mode: mode,
         high_count: vibrationTextToCount(alertSettings.HIGH?.vibration || "계속"),
         medium_count: vibrationTextToCount(alertSettings.MEDIUM?.vibration || "3회"),
-        low_count: vibrationTextToCount(alertSettings.LOW?.vibration || "1회")
+        low_count: vibrationTextToCount(alertSettings.LOW?.vibration || "1회"),
+        high_color: alertSettings.HIGH?.color || "#ff6b6b",
+        medium_color: alertSettings.MEDIUM?.color || "#ffb84d",
+        low_color: alertSettings.LOW?.color || "#79b8ff"
       };
     }
 
@@ -645,6 +648,10 @@
         document.getElementById("currentEmoji").textContent = "🌿";
         document.getElementById("currentPriority").textContent = "READY";
         document.getElementById("currentPriority").className = "badge LOW";
+        const alertCard = document.querySelector(".current-alert");
+        if (alertCard) {
+          alertCard.style.background = "linear-gradient(135deg, #e7ffd8, #ffffff)";
+        }
         return;
       }
 
@@ -652,6 +659,12 @@
       document.getElementById("currentLocation").textContent = `${data.location || "위치 미등록"}에서 감지되었습니다.`;
       document.getElementById("currentPriority").textContent = data.priority;
       document.getElementById("currentPriority").className = `badge ${data.priority}`;
+
+      const color = data.band_response?.display_color_hex;
+      const alertCard = document.querySelector(".current-alert");
+      if (color && alertCard) {
+        alertCard.style.background = `linear-gradient(135deg, ${color}33, #ffffff)`;
+      }
     }
 
     async function addSensor() {
