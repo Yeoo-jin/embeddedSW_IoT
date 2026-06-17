@@ -45,6 +45,11 @@ band_settings = {
     "HIGH": 0,
     "MEDIUM": 3,
     "LOW": 1,
+    "colors": {
+        "HIGH": "#ff6b6b",
+        "MEDIUM": "#ffb84d",
+        "LOW": "#79b8ff",
+    },
 }
 
 # 테스트할 때는 3초 추천, 시연 때 30~60초로 올려도 됨
@@ -56,6 +61,57 @@ PRIORITY_LEVEL = {
     "HIGH": 3,
 }
 
+# 밴드/프론트 표시 색상 기본값
+# 감지 로직에는 영향을 주지 않고, 알림 응답에만 색상 정보를 추가함.
+DEFAULT_PRIORITY_COLORS = {
+    "HIGH": "#ff6b6b",
+    "MEDIUM": "#ffb84d",
+    "LOW": "#79b8ff",
+}
+
+
+def _normalize_hex_color(value: str, fallback: str) -> str:
+    """프론트에서 넘어온 색상값을 #RRGGBB 형태로 정리한다."""
+    if not isinstance(value, str):
+        return fallback
+
+    color = value.strip()
+    if not color.startswith("#"):
+        color = f"#{color}"
+
+    if len(color) != 7:
+        return fallback
+
+    try:
+        int(color[1:], 16)
+    except ValueError:
+        return fallback
+
+    return color.lower()
+
+
+def _hex_to_rgb(hex_color: str) -> list[int]:
+    hex_color = _normalize_hex_color(hex_color, "#ffffff")
+    return [
+        int(hex_color[1:3], 16),
+        int(hex_color[3:5], 16),
+        int(hex_color[5:7], 16),
+    ]
+
+
+def _get_priority_color(priority: str):
+    colors = band_settings.get("colors", {}) if isinstance(band_settings, dict) else {}
+    fallback = DEFAULT_PRIORITY_COLORS.get(priority, "#ffffff")
+    hex_color = _normalize_hex_color(colors.get(priority, fallback), fallback)
+
+    # color/color_hex/rgb를 모두 내려서 프론트와 밴드 코드가 어떤 필드를 쓰든 맞게 함.
+    return {
+        "color": hex_color,
+        "color_hex": hex_color,
+        "display_color_hex": hex_color,
+        "rgb": _hex_to_rgb(hex_color),
+    }
+
 
 @app.on_event("startup")
 def startup():
@@ -64,6 +120,13 @@ def startup():
     init_db()
     registered_sounds = load_registered_sounds()
     band_settings = load_band_settings()
+    if not isinstance(band_settings, dict):
+        band_settings = {}
+    band_settings.setdefault("mode", "일반")
+    band_settings.setdefault("HIGH", 0)
+    band_settings.setdefault("MEDIUM", 3)
+    band_settings.setdefault("LOW", 1)
+    band_settings.setdefault("colors", DEFAULT_PRIORITY_COLORS.copy())
 
     for sound_id, last_at_str in load_last_alert_times().items():
         try:
@@ -99,6 +162,9 @@ class BandSettingsRequest(BaseModel):
     high_count: int = 0
     medium_count: int = 3
     low_count: int = 1
+    high_color: str = "#ff6b6b"
+    medium_color: str = "#ffb84d"
+    low_color: str = "#79b8ff"
 
 
 def _limit_vibration_count(value: int) -> int:
@@ -115,17 +181,31 @@ def _limit_vibration_count(value: int) -> int:
 
 
 def _make_band_settings_by_mode(
-    mode: str, high_count: int, medium_count: int, low_count: int
+    mode: str,
+    high_count: int,
+    medium_count: int,
+    low_count: int,
+    high_color: str,
+    medium_color: str,
+    low_color: str,
 ):
     """
     프론트 값이 꼬여도 서버에서 모드 정책을 최종 강제함.
+    색상은 모드와 관계없이 사용자가 고른 값을 유지한다.
     """
+    colors = {
+        "HIGH": _normalize_hex_color(high_color, DEFAULT_PRIORITY_COLORS["HIGH"]),
+        "MEDIUM": _normalize_hex_color(medium_color, DEFAULT_PRIORITY_COLORS["MEDIUM"]),
+        "LOW": _normalize_hex_color(low_color, DEFAULT_PRIORITY_COLORS["LOW"]),
+    }
+
     if mode == "외출":
         return {
             "mode": mode,
             "HIGH": -1,
             "MEDIUM": -1,
             "LOW": -1,
+            "colors": colors,
         }
 
     if mode == "수면":
@@ -134,6 +214,7 @@ def _make_band_settings_by_mode(
             "HIGH": 0,
             "MEDIUM": -1,
             "LOW": -1,
+            "colors": colors,
         }
 
     return {
@@ -141,6 +222,7 @@ def _make_band_settings_by_mode(
         "HIGH": _limit_vibration_count(high_count),
         "MEDIUM": _limit_vibration_count(medium_count),
         "LOW": _limit_vibration_count(low_count),
+        "colors": colors,
     }
 
 
@@ -233,6 +315,9 @@ def update_band_settings(settings: BandSettingsRequest):
         high_count=settings.high_count,
         medium_count=settings.medium_count,
         low_count=settings.low_count,
+        high_color=settings.high_color,
+        medium_color=settings.medium_color,
+        low_color=settings.low_color,
     )
 
     # 현재 떠 있는 알림에도 즉시 반영
@@ -242,12 +327,18 @@ def update_band_settings(settings: BandSettingsRequest):
             priority, 1
         )
         current_alert["band_response"]["mode"] = band_settings["mode"]
+        priority_color = _get_priority_color(priority)
+        current_alert.update(priority_color)
+        current_alert["band_response"].update(priority_color)
 
     # 대기 알림에도 즉시 반영
     for alert in pending_alerts:
         priority = alert["priority"]
         alert["band_response"]["vibration_count"] = band_settings.get(priority, 1)
         alert["band_response"]["mode"] = band_settings["mode"]
+        priority_color = _get_priority_color(priority)
+        alert.update(priority_color)
+        alert["band_response"].update(priority_color)
 
     return {
         "status": "success",
@@ -338,7 +429,6 @@ async def register_sound_file(
     sound_id = save_registered_sound(
         sound_name=sound_name,
         priority=priority.value,
-        emoji="",
         display_text=display_text,
         filename=file.filename,
         content_type=file.content_type,
@@ -351,7 +441,6 @@ async def register_sound_file(
         "sound_id": sound_id,
         "sound_name": sound_name,
         "priority": priority.value,
-        "emoji": "",
         "display_text": display_text,
         "file_info": {
             "filename": file.filename,
@@ -447,6 +536,11 @@ def create_event(event: Event):
         band_response["vibration_count"] = band_settings.get(result["priority"], 1)
         band_response["mode"] = band_settings.get("mode", "일반")
 
+        # 우선순위에 따른 표시 색상 추가
+        # 프론트는 color_hex/rgb를, 밴드는 color 문자열을 쓰면 됨.
+        priority_color = _get_priority_color(result["priority"])
+        band_response.update(priority_color)
+
         new_alert = {
             "sound_id": sound_id,
             "sound_name": result["sound_name"],
@@ -455,6 +549,10 @@ def create_event(event: Event):
             "priority": result["priority"],
             "display_text": result["display_text"],
             "similarity": result["similarity"],
+            "color": priority_color["color"],
+            "color_hex": priority_color["color_hex"],
+            "display_color_hex": priority_color["display_color_hex"],
+            "rgb": priority_color["rgb"],
             "band_response": band_response,
             "detected_at": now_str,
         }
@@ -495,6 +593,10 @@ def get_alert():
             "priority": current_alert["priority"],
             "display_text": current_alert["display_text"],
             "similarity": current_alert.get("similarity"),
+            "color": current_alert.get("color"),
+            "color_hex": current_alert.get("color_hex"),
+            "display_color_hex": current_alert.get("display_color_hex"),
+            "rgb": current_alert.get("rgb"),
             "detected_at": current_alert.get("detected_at"),
             "band_response": current_alert["band_response"],
             "pending_count": len(pending_alerts),
@@ -509,6 +611,10 @@ def get_alert():
         "priority": None,
         "display_text": None,
         "similarity": None,
+        "color": None,
+        "color_hex": None,
+        "display_color_hex": None,
+        "rgb": None,
         "detected_at": None,
         "band_response": None,
         "pending_count": len(pending_alerts),
